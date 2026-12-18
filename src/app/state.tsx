@@ -33,7 +33,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   updateQuantity: (id, quantity) => setCart((old) => ({ ...old, items: old.items.map((item) => item.variant_id === id ? { ...item, quantity: Math.max(1, Math.min(99, quantity)) } : item), updated_at: new Date().toISOString() })),
   removeFromCart: (id) => setCart((old) => ({ ...old, items: old.items.filter((item) => item.variant_id !== id), updated_at: new Date().toISOString() })),
   toggleWishlist: (id) => setWishlist((old) => old.includes(id) ? old.filter((value) => value !== id) : [...old, id]),
-  addRecentlyViewed: (id) => setRecentlyViewed((old) => [id, ...old.filter((value) => value !== id)].slice(0, 20)),
+  addRecentlyViewed: (id) => setRecentlyViewed((old) => old[0] === id ? old : [id, ...old.filter((value) => value !== id)].slice(0, 20)),
   updateProfile: setProfile,
   clearGuestData: () => { setCart(emptyCart()); setWishlist([]); setRecentlyViewed([]); setProfile(defaultProfile); setGuestSession(createGuestSession()); },
  }), [cart, wishlist, recentlyViewed, profile, guestSession, setCart, setWishlist, setRecentlyViewed, setProfile, setGuestSession]);
