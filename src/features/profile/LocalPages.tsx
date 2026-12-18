@@ -128,10 +128,10 @@ export function HelpCenterPage() {
     <div className="page-title"><small>SUPPORT</small><h1>Help center</h1><p>Information about shopping with TRX Apps.</p></div>
     <section className="form-card">
       <h2>Shopping and orders</h2>
-      <details><summary>How do I place an order?</summary><p>Add products to your bag and complete guest checkout. Order placement will become available after the store's inventory reservation service is activated.</p></details>
-      <details><summary>How is stock confirmed?</summary><p>Stock is checked again by the store when an order is submitted. A successful reservation prevents another order from taking the same units.</p></details>
+      <details><summary>How do I place an order?</summary><p>Add products to your bag and complete guest checkout. Order placement will become available after the backend order service and endpoint protection are deployed and verified.</p></details>
+      <details><summary>How is stock confirmed?</summary><p>The app does not validate or reserve stock. The store confirms product availability and final order details after receiving the request.</p></details>
       <details><summary>Where can I see my order status?</summary><p>Open Profile, then My orders. Status updates appear when the store updates your order.</p></details>
-      <details><summary>Can I track a courier?</summary><p>Order status is available in the app. Live courier location and tracking numbers are not connected yet.</p></details>
+      <details><summary>Can I track a courier?</summary><p>Order status is available in the app. Pickup notifications are not connected yet.</p></details>
     </section>
     <section className="form-card">
       <h2>Visit the store</h2>
