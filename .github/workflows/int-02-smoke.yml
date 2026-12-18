@@ -1,0 +1,36 @@
+name: INT-02 trx-orders Gateway Smoke Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/int-02-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trx-orders-headerless-get:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Invoke trx-orders with non-mutating GET only
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://kvqukqlyzhokwmkyntad.supabase.co/functions/v1/trx-orders"
+          status="$(curl --silent --show-error --max-time 30 \
+            --request GET \
+            --dump-header response-headers.txt \
+            --output response-body.json \
+            --write-out '%{http_code}' \
+            "$endpoint")"
+
+          echo "HTTP status: $status"
+          echo "Response headers:"
+          cat response-headers.txt
+          echo "Response body:"
+          cat response-body.json
+
+          test "$status" = "400"
+          grep -q '"code":"INVALID_GUEST_SESSION"' response-body.json
