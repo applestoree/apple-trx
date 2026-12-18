@@ -70,7 +70,8 @@ jobs:
             supabase/migrations/20261218133636_remove_legacy_trx_inventory_and_order_events.sql \
             supabase/migrations/20261218133713_drop_trx_orders_inventory_committed_at.sql \
             supabase/migrations/20261218134000_trx_order_rate_limits.sql \
-            supabase/migrations/20261218134500_commerce_contract_and_catalog_pagination.sql
+            supabase/migrations/20261218134500_commerce_contract_and_catalog_pagination.sql \\
+            supabase/migrations/20261218135000_trx_products_least_privilege.sql
           do
             psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f "$migration"
           done
