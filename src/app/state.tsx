@@ -5,7 +5,7 @@ import type { ProductVariant } from "../features/catalog/types";
 export type CartItem = {
   item_group_id: string; variant_id: string; title: string; color: string | null;
   size: string | null; image_link: string | null; quantity: number;
-  available_quantity: number; price_snapshot: number; added_at: string;
+  price_snapshot: number; added_at: string;
 };
 export type LocalCart = { version: 1; items: CartItem[]; updated_at: string };
 export type GuestProfile = {
@@ -41,25 +41,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const value = useMemo<State>(() => ({
     cart, wishlist, recentlyViewed, profile, guestSession,
     addToCart: (variant, groupId, title, quantity = 1) => setCart((old) => {
-      const available = variant.quantity_to_sell_on_facebook;
-      if (available === null || available < 1) return old;
       const step = Math.max(1, Math.floor(quantity));
       const found = old.items.find((item) => item.variant_id === variant.id);
       const items = found
         ? old.items.map((item) => item.variant_id === variant.id
-          ? { ...item, available_quantity: available, quantity: Math.min(available, item.quantity + step) }
+          ? { ...item, quantity: item.quantity + step }
           : item)
         : [...old.items, {
           item_group_id: groupId, variant_id: variant.id, title, color: variant.color,
-          size: variant.size, image_link: variant.image_link, quantity: Math.min(available, step),
-          available_quantity: available,
+          size: variant.size, image_link: variant.image_link, quantity: step,
           price_snapshot: variant.sale_price ?? variant.price ?? 0, added_at: new Date().toISOString(),
         }];
       return { version: 1, items, updated_at: new Date().toISOString() };
     }),
     updateQuantity: (id, quantity) => setCart((old) => ({
       ...old, items: old.items.map((item) => item.variant_id === id
-        ? { ...item, quantity: item.available_quantity > 0 ? Math.max(1, Math.min(item.available_quantity, quantity)) : 1 }
+        ? { ...item, quantity: Math.max(1, Math.floor(quantity)) }
         : item),
       updated_at: new Date().toISOString(),
     })),
