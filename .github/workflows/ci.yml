@@ -22,6 +22,8 @@ jobs:
         run: |
           npm audit --json > /tmp/npm-audit.json || true
           node -e 'const a=require("/tmp/npm-audit.json"); for (const [name, v] of Object.entries(a.vulnerabilities || {})) console.log(name + ": " + v.severity + ", range=" + v.range + ", fix=" + JSON.stringify(v.fixAvailable));'
+      - name: Enforce dependency audit
+        run: npm audit --audit-level=moderate
       - run: npm run typecheck
       - run: npm run build
       - run: npm run lint
