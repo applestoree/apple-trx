@@ -69,6 +69,14 @@ begin
     raise exception 'Idempotent retry returned a different order.';
   end if;
 
+  begin
+    delete from public.trx_products where id = v_product_id;
+    raise exception 'Expected product deletion to be blocked while stock is reserved.';
+  exception
+    when sqlstate 'P0001' then
+      if sqlerrm <> 'PRODUCT_HAS_RESERVED_INVENTORY' then raise; end if;
+  end;
+
   select stock_on_hand, reserved_quantity into v_stock, v_reserved
   from public.trx_inventory where variant_id = v_product_id;
 
