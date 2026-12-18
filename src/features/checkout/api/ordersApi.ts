@@ -1,5 +1,6 @@
 import { supabase, supabasePublishedKey, supabaseUrl } from "../../../lib/supabase";
 import type { CartItem } from "../../../app/state";
+import { parseRetryAfter } from "../checkoutUtils";
 
 export type PaymentMethod = "cash" | "bank_transfer" | "duitnow_qr";
 export type ShippingMethod = "pickup";
@@ -62,7 +63,14 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
     const context = (error as Error & { context?: Response }).context;
     if (context) {
       const responseBody = await context.clone().json().catch(() => null) as Envelope<Order> | null;
-      throw new Error(responseBody?.error?.message || error.message || "Unable to submit the order.");
+      const message = responseBody?.error?.message || error.message || "Unable to submit the order.";
+      if (context.status === 429) {
+        const retryAfter = parseRetryAfter(context.headers.get("Retry-After"));
+        throw new Error(retryAfter === null
+          ? message + " Please wait before trying again."
+          : message + " Please try again in about " + retryAfter + " seconds.");
+      }
+      throw new Error(message);
     }
     throw new Error(error.message || "Unable to submit the order.");
   }
