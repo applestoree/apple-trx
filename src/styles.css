@@ -21,3 +21,5 @@
 .form-card details{padding:12px 0;border-top:1px solid #f0f0f2}.form-card details:first-of-type{border-top:0}.form-card summary{color:#343941;font-size:12px;font-weight:700;cursor:pointer}.form-card details p{padding-top:9px}
 
 .stock-note{display:block;margin-top:5px;color:#8a9099;font-size:9px;line-height:1.4}.add:disabled{cursor:not-allowed;opacity:.35}.product-info>div{gap:6px}
+
+.product-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:9px}.voucher-shortcut{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}.voucher-shortcut>div{display:flex;flex-direction:column;gap:4px}.voucher-shortcut .btn{flex:0 0 auto}
