@@ -44,6 +44,7 @@ function isUuid(value: string | null): value is string {
 }
 
 function mapOrderError(message: string) {
+  if (message.includes("INVENTORY_NOT_CONFIGURED")) return { status: 409, code: "INVENTORY_NOT_CONFIGURED", message: "Stock has not been configured for one or more selected products. Please contact the store." };
   if (message.includes("INSUFFICIENT_STOCK")) return { status: 409, code: "INSUFFICIENT_STOCK", message: "One or more selected variants no longer have enough stock. Refresh the bag and try again." };
   if (message.includes("PRODUCT_NOT_FOUND")) return { status: 404, code: "PRODUCT_NOT_FOUND", message: "A selected product variant is no longer available." };
   if (message.includes("IDEMPOTENCY_KEY_CONFLICT")) return { status: 409, code: "IDEMPOTENCY_KEY_CONFLICT", message: "This checkout request key has already been used by another guest session." };
