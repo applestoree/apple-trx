@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use a dedicated inventory ledger, not \`trx_products.quantity_to_sell_on_facebook\`, as the transactional source of truth. The catalog feed may be refreshed independently and must not overwrite reserved inventory.
+Use a dedicated inventory ledger, not \`trx_products.quantity_to_sell_on_facebook\`, as the transactional source of truth. The catalog feed may be refreshed independently and must not overwrite reserved inventory. A new product or newly populated legacy quantity seeds a missing inventory row once; existing ledger rows are never overwritten by catalog refreshes.
 
 Each variant has:
 - \`stock_on_hand\`: physical units recorded by the store.
