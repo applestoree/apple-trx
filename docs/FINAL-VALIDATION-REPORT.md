@@ -24,7 +24,7 @@
 | Commerce/idempotency regression tests | PASS |
 | Concurrent idempotency test | PASS |
 
-The commerce regression job successfully replayed all nine migrations in the repository's isolated commerce slice, including the three forward migrations 134000, 134500, and 135000. The SQL regression suite and concurrent idempotency test passed.
+The commerce regression job successfully replayed all ten migrations in the repository's isolated commerce slice, including the three forward migrations 134000, 134500, and 135000. The SQL regression suite and concurrent idempotency test passed.
 
 ## 2. Reconciliation acceptance
 
