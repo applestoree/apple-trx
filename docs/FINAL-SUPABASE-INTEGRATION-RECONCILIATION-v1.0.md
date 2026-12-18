@@ -432,3 +432,33 @@ Once the artifacts are supplied through a secure channel, they can be checksum-v
 The temporary INT-02 workflow was deleted after its two successful executions. The final PR file set contains only the reconciliation report; the temporary test workflow is not retained in the repository tree.
 
 No merge, deployment, production DDL/DML, order creation, secret/configuration change, production restore, paid Supabase branch/project creation, or production backup restore was performed.
+
+
+## 14. Backup toolkit prepared — 2026-12-19
+
+To reduce the remaining manual work, a reusable private-export toolkit was added to this audit branch:
+
+| File | Purpose |
+|---|---|
+| \`scripts/backup/export-database.sh\` | Export roles, schema, and data using the Supabase CLI |
+| \`scripts/backup/export-storage.mjs\` | Enumerate buckets and nested objects, download object bytes, and write per-object SHA-256 metadata |
+| \`scripts/backup/verify-storage.mjs\` | Verify every downloaded object against the Storage manifest |
+| \`scripts/backup/README.md\` | Requirements, environment variables, execution, verification, and security boundaries |
+| \`.github/workflows/backup-toolkit-check.yml\` | Static validation only; does not access production or require secrets |
+| \`.gitignore\` | Excludes \`private-backups/\` and \`backups/\` from Git |
+
+The scripts do not embed credentials and do not upload backup content to GitHub, CI artifacts, or another Supabase project. Local backup directories use restrictive permissions. The Storage export aborts on listing, download, or file-write errors instead of silently treating a partial export as complete.
+
+### Toolkit validation status
+
+The static validation workflow is configured to run shell syntax validation, Node.js syntax checks, and ESLint on the backup scripts. Its result must be confirmed from the workflow run before the toolkit is marked CI-validated.
+
+### Why no backup files are attached to this PR
+
+The source repository is public. Database exports and Storage object bytes may contain customer/order information and private WhatsApp media; committing them or uploading them as public workflow artifacts would be unsafe.
+
+The connected Supabase integration exposes read-only SQL and project metadata, but it does not expose the source database connection password or a bulk Storage download operation. The browser Dashboard context is also not available in this execution session. The publishable API key is not sufficient to export private Storage objects or bypass database access controls.
+
+Consequently, the scripts are prepared, but no source database dump or Storage object bytes have been acquired in this session. The scripts require credentials to be supplied securely in a private execution environment. Do not add those credentials to this public repository or its workflow secrets unless a separately reviewed private artifact destination and access policy are established.
+
+**INT-03 remains PARTIAL / BLOCKED.** Toolkit preparation is not evidence of a completed backup. Isolated restore remains unstarted until actual export artifacts pass checksum and completeness verification.
