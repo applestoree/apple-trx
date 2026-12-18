@@ -25,8 +25,8 @@ run_order() {
   psql -v ON_ERROR_STOP=1 <<SQL
 select public.trx_create_order(
   jsonb_build_object(
-    'guest_session_id', '\${session_id}',
-    'customer_name', '\${customer}',
+    'guest_session_id', '${session_id}',
+    'customer_name', '${customer}',
     'customer_phone', '+60123456789',
     'shipping_address', jsonb_build_object('address', 'Concurrency test', 'city', 'Kuala Lumpur', 'postcode', '50000')
   ),
@@ -35,7 +35,7 @@ select public.trx_create_order(
     'variant_id', 'trx-inventory-concurrency-test',
     'quantity', 4
   )),
-  '\${key}'
+  '${key}'
 );
 SQL
 }
