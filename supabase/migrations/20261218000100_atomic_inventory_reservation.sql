@@ -61,6 +61,7 @@ end;
 $function$;
 
 revoke all on function public.trx_prevent_product_delete_with_reservations() from public, anon, authenticated;
+grant execute on function public.trx_prevent_product_delete_with_reservations() to service_role;
 drop trigger if exists trx_products_prevent_delete_with_reservations on public.trx_products;
 create trigger trx_products_prevent_delete_with_reservations
 before delete on public.trx_products
@@ -327,8 +328,11 @@ end;
 $function$;
 
 revoke all on function public.trx_finalize_order_inventory() from public, anon, authenticated;
+grant execute on function public.trx_finalize_order_inventory() to service_role;
 drop trigger if exists trx_orders_finalize_inventory on public.trx_orders;
 create trigger trx_orders_finalize_inventory
 before update of status on public.trx_orders
 for each row
 execute function public.trx_finalize_order_inventory();
+
+notify pgrst, 'reload schema';
