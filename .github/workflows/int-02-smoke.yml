@@ -1,8 +1,9 @@
 name: INT-02 trx-orders Gateway Smoke Test
 
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches:
+      - audit/supabase-integration-reconciliation-v1.0
     paths:
       - ".github/workflows/int-02-smoke.yml"
 
