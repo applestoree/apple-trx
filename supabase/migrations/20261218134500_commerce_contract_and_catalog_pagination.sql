@@ -55,13 +55,13 @@ begin
         p.*,
         case
           when regexp_replace(coalesce(nullif(p.sale_price, ''), p.price), '[^0-9.-]', '', 'g')
-            ~ '^[0-9]+(\\.[0-9]+)?$'
+            ~ '^[0-9]+([.][0-9]+)?$'
           then regexp_replace(coalesce(nullif(p.sale_price, ''), p.price), '[^0-9.-]', '', 'g')::numeric
           else null
         end as effective_price,
-        case when p.price is not null and regexp_replace(p.price, '[^0-9.-]', '', 'g') ~ '^[0-9]+(\\.[0-9]+)?$'
+        case when p.price is not null and regexp_replace(p.price, '[^0-9.-]', '', 'g') ~ '^[0-9]+([.][0-9]+)?$'
           then regexp_replace(p.price, '[^0-9.-]', '', 'g')::numeric else null end as price_value,
-        case when p.sale_price is not null and regexp_replace(p.sale_price, '[^0-9.-]', '', 'g') ~ '^[0-9]+(\\.[0-9]+)?$'
+        case when p.sale_price is not null and regexp_replace(p.sale_price, '[^0-9.-]', '', 'g') ~ '^[0-9]+([.][0-9]+)?$'
           then regexp_replace(p.sale_price, '[^0-9.-]', '', 'g')::numeric else null end as sale_price_value
       from public.trx_products p
       where (p_type is null or p.product_type = p_type)

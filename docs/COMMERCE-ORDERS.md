@@ -40,9 +40,7 @@ The browser must never submit authoritative prices.
 
 The order creation endpoint is public for guest checkout. Idempotency is not a rate limiter.
 
-The PR implementation uses a database-backed fixed-window limiter. **This dependency is not yet present in the live Supabase project**: migration `20261218134000_trx_order_rate_limits.sql` is a forward migration that must be separately reviewed and applied before deploying the rate-limited `trx-orders` function.
-
-The PR implementation uses a database-backed fixed-window limiter:
+The PR implementation uses a database-backed fixed-window limiter. **The rate-limit dependency and catalog/status contract migration are not yet present in live Supabase**: both forward migrations must be reviewed and applied before deploying their matching Edge Functions.
 
 | Scope | Limit | Window |
 |---|---:|---:|
@@ -87,7 +85,7 @@ The CI commerce job creates an isolated PostgreSQL database, replays the commerc
 - Session rate limit rejects the sixth request within one window.
 - Concurrent same-key requests produce exactly one order.
 
-The tests run in an isolated PostgreSQL service and roll back fixtures where applicable. They do not create orders in the live store database.
+- Rate-limit table RLS, anon/authenticated denial, service-role access, and SECURITY INVOKER are asserted.\n- Edge Function fail-closed behavior returns 503 for missing/error/malformed rate-limit dependencies; explicit denials return 429.\n- The unsupported `delivered` order status is rejected.\n- Legacy inventory and order-event triggers/functions are asserted absent.\n- Catalog pagination is tested with more than 1,000 product groups, including the final page.\n- Concurrent same-key requests produce exactly one order.\n\nThe tests run in an isolated PostgreSQL service and roll back fixtures where applicable. They do not create orders in the live store database.
 
 ## Production rollout gate
 
