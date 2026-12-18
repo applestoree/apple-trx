@@ -23,22 +23,27 @@ if ((parsedUrl.protocol !== "https:" && !isLocalHost) ||
   throw new Error("VITE_SUPABASE_URL must be an HTTPS Supabase project URL (or a local development URL).");
 }
 
-function isServiceRoleJwt(key: string): boolean {
+function readJwtRole(key: string): string | null {
   const parts = key.split(".");
-  if (parts.length !== 3) return false;
+  if (parts.length !== 3) return null;
   try {
     const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     const decoded = atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="));
-    return JSON.parse(decoded).role === "service_role";
+    const role = JSON.parse(decoded).role;
+    return typeof role === "string" ? role : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
+const legacyJwtRole = readJwtRole(configuredPublishableKey);
 if (/^sb_secret_/i.test(configuredPublishableKey) ||
     /service_role/i.test(configuredPublishableKey) ||
-    isServiceRoleJwt(configuredPublishableKey)) {
+    legacyJwtRole === "service_role") {
   throw new Error("A Supabase secret or service-role key must never be used in frontend configuration.");
+}
+if (!configuredPublishableKey.startsWith("sb_publishable_") && legacyJwtRole !== "anon") {
+  throw new Error("VITE_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key or legacy anon key.");
 }
 
 export const supabaseUrl = parsedUrl.origin;
