@@ -86,3 +86,74 @@ jobs:
           PGUSER: postgres
           PGDATABASE: trx_test
         run: bash supabase/tests/concurrent_order_idempotency.sh
+
+  checkout-browser-e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: trx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d trx_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Prepare isolated PostgreSQL database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/tests/setup_commerce_test.sql
+      - name: Replay commerce migrations and seed isolated product
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/20261218101138_create_trx_orders.sql \
+            supabase/migrations/20261218120257_trx_commerce_complete_v1.sql \
+            supabase/migrations/20261218123218_drop_trx_inventory.sql \
+            supabase/migrations/20261218123352_drop_trx_order_events.sql \
+            supabase/migrations/20261218131745_trx_orders_single_table_idempotency.sql \
+            supabase/migrations/20261218133636_remove_legacy_trx_inventory_and_order_events.sql \
+            supabase/migrations/20261218133713_drop_trx_orders_inventory_committed_at.sql \
+            supabase/migrations/20261218134000_trx_order_rate_limits.sql \
+            supabase/migrations/20261218134500_commerce_contract_and_catalog_pagination.sql \
+            supabase/migrations/20261218135000_trx_products_least_privilege.sql
+          do
+            psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -c "insert into public.trx_products (id,item_group_id,title,brand,product_type,price,image_link,quantity_to_sell_on_facebook) values ('checkout-e2e-variant','checkout-e2e-group','Isolated Checkout E2E Product','Apple','e2e','1000.00','https://example.invalid/e2e.png',0);"
+      - name: Run browser-to-PostgreSQL checkout E2E
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: trx_test
+        run: npx playwright test
+      - name: Upload Playwright trace on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkout-browser-e2e-trace
+          path: test-results/
+          if-no-files-found: ignore
+

@@ -105,7 +105,9 @@ The CI commerce job creates an isolated PostgreSQL database, replays the commerc
 - Legacy inventory and order-event triggers/functions are asserted absent.
 - Catalog pagination is tested with more than 1,000 product groups, including the final page.
 
-A separate Deno HTTP handler test starts an isolated local HTTP server and injects a test database adapter. It verifies the Edge Function request/response envelope, order retrieval scoped to the guest session, invalid email rejection, and HTTP 429/`Retry-After`. Database transaction, price snapshot, and concurrency guarantees remain covered by the isolated PostgreSQL regression job. The HTTP handler test does not call the production endpoint and does not create production orders.
+A Deno HTTP handler test starts an isolated local HTTP server and injects a test database adapter. It verifies the Edge Function request/response envelope, order retrieval scoped to the guest session, invalid email rejection, and HTTP 429/`Retry-After`.
+
+A separate Playwright browser E2E starts the actual React checkout UI, the actual `trx-orders` Edge Function handler, and an isolated PostgreSQL database replayed from the commerce migration chain. A local PostgREST-compatible test bridge maps the handler's RPC and order-read calls to the PostgreSQL test database; it is not the production Supabase Data API and has no credentials or network route to the production project. The browser submits a seeded test product, the database executes the real `trx_consume_order_rate_limit` and `trx_create_order` SQL functions, and the browser retrieves the persisted order through the HTTP handler. The test then independently inspects PostgreSQL to assert one row, server-derived price, item quantity, payment method, and pickup method. The browser E2E does not call the production endpoint or create production orders. Database transaction, price snapshot, idempotency, and concurrency guarantees remain covered by the isolated PostgreSQL regression job.
 
 Frontend checkout utility tests cover optional email validation, `Retry-After` parsing, stable key recovery from browser storage, fallback storage, storage-unavailable blocking, and key cleanup.
 
@@ -128,7 +130,7 @@ These facts record migration and deployment state only. They do not prove a succ
 
 Before activation:
 
-1. The reviewed repository revision must pass CI and isolated HTTP/database regression tests.
+1. The reviewed repository revision must pass CI, isolated HTTP/database regression tests, and the browser-to-PostgreSQL E2E described above.
 2. The frontend build environment must be independently verified; Vite `VITE_*` values are embedded at build time.
 3. The deployed Edge Function source and database migration state must be verified for the intended release.
 4. A controlled checkout acceptance test must be explicitly authorized and performed in a non-production environment, or a separately approved production test procedure must be documented.
