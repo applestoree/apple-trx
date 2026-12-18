@@ -57,9 +57,10 @@ Checkout is gated by \`VITE_TRX_ORDERS_ATOMIC_ENABLED=true\`. Keep it \`false\` 
 2. Populate \`trx_inventory\` from an authoritative stock source.
 3. Deploy the inventory-aware \`trx-products\` and atomic \`trx-orders\` Edge Functions with JWT verification disabled, preserving their existing public function contract.
 4. Run the SQL regression script against an isolated test database and verify concurrent reservation behavior.
-5. Perform a controlled end-to-end order, cancellation, and completion test.
+5. Add and verify an approved abuse-control mechanism for the public no-JWT order endpoint.
+6. Perform a controlled end-to-end order, cancellation, and completion test.
 
-No production migration or Edge Function deployment was performed as part of this branch work. Do not enable checkout before those steps.
+The public no-JWT order endpoint also needs rate limiting or bot mitigation; idempotency alone does not prevent spam orders. No production migration or Edge Function deployment was performed as part of this branch work. Do not enable checkout before those steps.
 
 ### Loading approved inventory
 
