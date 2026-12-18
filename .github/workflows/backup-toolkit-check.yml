@@ -26,6 +26,7 @@ jobs:
         run: bash -n scripts/backup/export-database.sh
       - name: Validate Node.js syntax
         run: node --check scripts/backup/export-storage.mjs
+          node --check scripts/backup/verify-storage.mjs
       - name: Install locked dependencies
         run: npm ci
       - name: Lint backup script
