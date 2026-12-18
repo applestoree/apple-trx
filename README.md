@@ -17,6 +17,10 @@ npm run build
 npm run lint
 \`\`\`
 
+## Environment
+
+Copy `.env.example` to `.env.local`. Keep `VITE_TRX_ORDERS_ATOMIC_ENABLED=false` until the backend rollout and inventory verification are complete.
+
 ## Supabase
 
 - Project: \`apple-trx\`
