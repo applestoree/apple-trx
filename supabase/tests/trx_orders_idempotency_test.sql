@@ -203,6 +203,43 @@ begin
 end
 $test$;
 
+-- Catalog table must only be accessed by the server-side Edge Function service role.
+do $catalog_privilege_test$
+begin
+  if not (select relrowsecurity from pg_class where oid='public.trx_products'::regclass) then
+    raise exception 'Product catalog must keep RLS enabled.';
+  end if;
+  if has_table_privilege('anon','public.trx_products','SELECT')
+     or has_table_privilege('anon','public.trx_products','INSERT')
+     or has_table_privilege('anon','public.trx_products','UPDATE')
+     or has_table_privilege('anon','public.trx_products','DELETE')
+     or has_table_privilege('anon','public.trx_products','TRUNCATE')
+     or has_table_privilege('anon','public.trx_products','REFERENCES')
+     or has_table_privilege('anon','public.trx_products','TRIGGER')
+     or has_table_privilege('authenticated','public.trx_products','SELECT')
+     or has_table_privilege('authenticated','public.trx_products','INSERT')
+     or has_table_privilege('authenticated','public.trx_products','UPDATE')
+     or has_table_privilege('authenticated','public.trx_products','DELETE')
+     or has_table_privilege('authenticated','public.trx_products','TRUNCATE')
+     or has_table_privilege('authenticated','public.trx_products','REFERENCES')
+     or has_table_privilege('authenticated','public.trx_products','TRIGGER') then
+    raise exception 'anon/authenticated must not access the product catalog table directly.';
+  end if;
+  if not has_table_privilege('service_role','public.trx_products','SELECT')
+     or not has_table_privilege('service_role','public.trx_products','INSERT')
+     or not has_table_privilege('service_role','public.trx_products','UPDATE')
+     or not has_table_privilege('service_role','public.trx_products','DELETE') then
+    raise exception 'service_role must retain product catalog access.';
+  end if;
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='trx_products'
+  ) then
+    raise exception 'No direct public product policy is expected for the Edge Function-only access model.';
+  end if;
+end
+$catalog_privilege_test$;
+
 -- Rate-limit storage and RPC must remain private to service_role.
 do $rate_privilege_test$
 declare
