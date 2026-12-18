@@ -57,6 +57,7 @@ try {
     waitFor("http://127.0.0.1:8000/", 204, "trx-orders handler"),
     waitFor("http://127.0.0.1:3000/", 200, "Vite checkout app"),
   ]);
+  console.log("All isolated checkout services ready");
 } catch (error) {
   console.error(error);
   for (const child of children) child.kill("SIGTERM");

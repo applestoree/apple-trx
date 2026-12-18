@@ -8,7 +8,7 @@ export default defineConfig({
   use: { baseURL: "http://127.0.0.1:3000", trace: "retain-on-failure", ...devices["Desktop Chrome"] },
   webServer: {
     command: "node .github/scripts/start-checkout-e2e.mjs",
-    url: "http://127.0.0.1:3000",
+    wait: { stdout: /All isolated checkout services ready/ },
     reuseExistingServer: false,
     timeout: 120000,
   },
