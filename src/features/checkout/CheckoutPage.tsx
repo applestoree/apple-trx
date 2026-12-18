@@ -84,6 +84,14 @@ export default function CheckoutPage() {
         <label>Postcode<input value={postcode} onChange={(event) => setPostcode(event.target.value)} inputMode="numeric" required /></label>
         <p className="muted-note">Country: Malaysia · The store must confirm the fulfilment method and any applicable fees.</p>
       </section>
+      <section className="form-card">
+        <h2>Fulfilment</h2>
+        <p>The store will confirm pickup or delivery arrangements and any applicable fees. Live courier integration is not connected.</p>
+      </section>
+      <section className="form-card">
+        <h2>Payment</h2>
+        <p>No online payment is collected in this app. The store will confirm the available manual payment method and instructions after accepting the order.</p>
+      </section>
       <div className="notice"><div>
         <b>Order submission is gated.</b>
         <p>Atomic inventory reservation is implemented in this branch. Checkout remains disabled until the migration, approved stock data, and Edge Functions are deployed and verified.</p>
