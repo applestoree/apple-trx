@@ -52,7 +52,7 @@ The backend implementation is in:
 - \`supabase/functions/trx-orders/index.ts\`
 - \`supabase/tests/trx_inventory_reservation_test.sql\`
 
-The migration introduces \`public.trx_inventory\` as the inventory source of truth. It stores on-hand and reserved quantities separately. Order creation reserves all variants atomically in one Postgres transaction, uses an idempotency key to make retries safe, and snapshots server-side product prices. A cancellation releases the reservation; completion converts reserved units into sold units. The product Edge Function exposes available stock as \`stock_on_hand - reserved_quantity\`.
+The migration introduces \`public.trx_inventory\` as the inventory source of truth. It stores on-hand and reserved quantities separately. Order creation reserves all variants atomically in one Postgres transaction, uses an idempotency key to make retries safe, and snapshots server-side product prices. A cancellation releases the reservation; completion converts reserved units into sold units. Product-feed deletion is blocked while a variant has active reservations. The product Edge Function exposes available stock as \`stock_on_hand - reserved_quantity\`.
 
 **Production inventory is not populated yet.** At the last read-only check, all 199 rows in \`public.trx_products\` had \`quantity_to_sell_on_facebook IS NULL\`; there were no positive stock values. The migration seeds inventory only from non-null legacy quantities, so it will intentionally create no stock rows for the current catalog. Do not fabricate inventory quantities. Store-approved stock data must be loaded into \`public.trx_inventory\` before checkout can be enabled.
 
