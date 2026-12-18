@@ -58,13 +58,14 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
   return payload.data;
 }
 
-async function readOrders<T>(params: URLSearchParams): Promise<T> {
+async function readOrders<T>(params: URLSearchParams, guestSessionId: string): Promise<T> {
   const response = await fetch(supabaseUrl + "/functions/v1/trx-orders?" + params.toString(), {
     method: "GET",
     headers: {
       Accept: "application/json",
       apikey: supabasePublishedKey,
       Authorization: "Bearer " + supabasePublishedKey,
+      "x-guest-session-id": guestSessionId,
     },
   });
   const payload = await response.json() as Envelope<T>;
@@ -75,9 +76,9 @@ async function readOrders<T>(params: URLSearchParams): Promise<T> {
 }
 
 export function listOrders(guestSessionId: string) {
-  return readOrders<Order[]>(new URLSearchParams({ guest_session_id: guestSessionId }));
+  return readOrders<Order[]>(new URLSearchParams(), guestSessionId);
 }
 
 export function getOrder(guestSessionId: string, orderNumber: string) {
-  return readOrders<Order>(new URLSearchParams({ guest_session_id: guestSessionId, order_number: orderNumber }));
+  return readOrders<Order>(new URLSearchParams({ order_number: orderNumber }), guestSessionId);
 }
