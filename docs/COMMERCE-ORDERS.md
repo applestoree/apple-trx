@@ -29,8 +29,6 @@ The RPC:
 
 The browser must never submit authoritative prices.
 
-## Idempotency contract
-
 ## Order status lifecycle
 
 The approved `trx_orders.status` values are:
@@ -43,6 +41,8 @@ The approved `trx_orders.status` values are:
 - `cancelled`
 
 The legacy `delivered` value is not part of the order status contract. The separate `shipping_status` field remains governed by its own constraint.
+
+## Idempotency contract
 
 - `idempotency_key` is required and unique on `trx_orders`.
 - Same key + same guest session: return the existing order.
