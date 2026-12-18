@@ -264,7 +264,7 @@ Deno.serve(async (req: Request) => {
       return json(failure("DATABASE_ERROR", "Products could not be retrieved."), 500);
     }
 
-    const filteredRows = ((rows ?? []) as ProductRow[]).filter((row) => {
+    const filteredRows = ((rows ?? []) as unknown as ProductRow[]).filter((row) => {
       const effectivePrice = parseMoney(row.sale_price) ?? parseMoney(row.price);
       return (minPrice === null || (effectivePrice !== null && effectivePrice >= minPrice)) &&
         (maxPrice === null || (effectivePrice !== null && effectivePrice <= maxPrice));
@@ -294,7 +294,7 @@ Deno.serve(async (req: Request) => {
     });
 
     const total = products.length;
-    const effectivePage = legacyOffset === null ? page : Math.floor((offset - 1) / limit) + 1;
+    const effectivePage = legacyOffset === null ? page : Math.floor(((offset ?? 1) - 1) / limit) + 1;
     const start = (effectivePage - 1) * limit;
     const pagedProducts = products.slice(start, start + limit);
 
