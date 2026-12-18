@@ -8,7 +8,7 @@ function toVariant(value: unknown): ProductVariant {
     image_link: typeof row.image_link === "string" ? row.image_link : null,
     additional_image_link: Array.isArray(row.additional_image_link) ? row.additional_image_link.filter((x): x is string => typeof x === "string") : [],
     size: row.size == null ? null : String(row.size), price: numberOrNull(row.price), sale_price: numberOrNull(row.sale_price),
-    quantity_to_sell_on_facebook: Number(row.quantity_to_sell_on_facebook ?? 0) };
+    quantity_to_sell_on_facebook: row.quantity_to_sell_on_facebook == null ? null : Number(row.quantity_to_sell_on_facebook) };
 }
 function toProduct(value: unknown): Product {
   const row = value as Record<string, unknown>;
