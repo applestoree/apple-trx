@@ -39,7 +39,7 @@ const PRODUCT_COLUMNS = [
   "created_at",
   "updated_at",
 ].join(",");
-const PRODUCT_SELECT = PRODUCT_COLUMNS + ",trx_inventory(stock_on_hand,reserved_quantity)";
+const PRODUCT_SELECT = PRODUCT_COLUMNS;
 
 type JsonObject = Record<string, unknown>;
 type ProductRow = {
@@ -62,7 +62,6 @@ type ProductRow = {
   image_link: string | null;
   additional_image_link: unknown;
   quantity_to_sell_on_facebook: number | null;
-  trx_inventory: { stock_on_hand: number; reserved_quantity: number } | null;
   custom_label_0: string | null;
   custom_label_1: string | null;
   custom_label_2: string | null;
@@ -136,8 +135,6 @@ function normalizeImages(value: unknown): string[] {
 }
 
 function toVariant(row: ProductRow) {
-  const stockOnHand = row.trx_inventory ? Number(row.trx_inventory.stock_on_hand) : null;
-  const reservedQuantity = row.trx_inventory ? Number(row.trx_inventory.reserved_quantity) : 0;
   return {
     id: row.id,
     color: row.color,
@@ -146,7 +143,7 @@ function toVariant(row: ProductRow) {
     size: row.size,
     price: parseMoney(row.price),
     sale_price: parseMoney(row.sale_price),
-    quantity_to_sell_on_facebook: stockOnHand === null ? null : Math.max(0, stockOnHand - reservedQuantity),
+    quantity_to_sell_on_facebook: row.quantity_to_sell_on_facebook === null ? null : Number(row.quantity_to_sell_on_facebook),
   };
 }
 
