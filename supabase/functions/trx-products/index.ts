@@ -165,17 +165,6 @@ function toProduct(row: ProductRow, variants: ProductRow[]) {
   };
 }
 
-function groupProducts(rows: ProductRow[]) {
-  const groups = new Map<string, ProductRow[]>();
-
-  for (const row of rows) {
-    const group = groups.get(row.item_group_id) ?? [];
-    group.push(row);
-    groups.set(row.item_group_id, group);
-  }
-
-  return [...groups.values()].map((variants) => toProduct(variants[0], variants));
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {

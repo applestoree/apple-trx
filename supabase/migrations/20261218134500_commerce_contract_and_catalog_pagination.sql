@@ -3,6 +3,15 @@ begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
 
+-- Do not silently rewrite historical orders if any were created with the retired status.
+do $precondition$
+begin
+  if exists (select 1 from public.trx_orders where status = 'delivered') then
+    raise exception 'LEGACY_DELIVERED_ORDERS_REQUIRE_EXPLICIT_RECONCILIATION';
+  end if;
+end
+$precondition$;
+
 -- The approved order lifecycle does not include "delivered".
 alter table public.trx_orders
   drop constraint if exists trx_orders_status_check;
