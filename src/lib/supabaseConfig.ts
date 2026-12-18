@@ -3,7 +3,10 @@ export interface SupabasePublicConfig {
   publishableKey: string;
 }
 
-export type SupabaseEnvironment = Record<string, string | undefined>;
+export interface SupabaseEnvironment {
+  VITE_SUPABASE_URL?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+}
 
 function readLegacyJwtRole(key: string): string | null {
   const parts = key.split(".");
