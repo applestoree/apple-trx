@@ -169,3 +169,56 @@ This reconciliation did not:
 - create a Supabase development branch/project;
 - merge any GitHub branch or deploy the application.
 
+
+
+## 8. Follow-up verification — 2026-12-19
+
+This addendum records the follow-up requested after the initial reconciliation. It clarifies which checks were actually executable with the connected access.
+
+### 8.1 trx-orders v6 GET handler review
+
+The live deployed function was retrieved again and confirmed ACTIVE, version 6, verify_jwt=false. Its source contains a dedicated GET handler. GET validates x-guest-session-id as a UUID and returns 400 INVALID_GUEST_SESSION before creating a database client if the header is missing or invalid. With a valid guest session, GET only performs SELECT queries against trx_orders. The order-creation RPC and rate-limit consumption are reached only through the separate POST handler.
+
+This is source-level evidence that a headerless GET is non-mutating.
+
+**The live HTTP GET itself was NOT executed.** The connected Supabase tools expose function source and logs but no Edge Function invocation/HTTP request action. The available browser tool is read-only tab inspection, and web retrieval could not access the function endpoint. No substitute POST or order-creation request was sent. Therefore the production gateway smoke test remains NOT EXECUTED, and INT-02 remains PARTIAL.
+
+Authorized HTTP client request:
+
+```http
+GET https://kvqukqlyzhokwmkyntad.supabase.co/functions/v1/trx-orders
+apikey: <publishable-or-anon-key>
+```
+
+Do not include x-guest-session-id. Expected result is HTTP 400 with JSON error code INVALID_GUEST_SESSION. Capture response headers/body and matching version-6 gateway/function log. Then compare order counts/rows before and after using read-only SQL. Do not send POST.
+
+### 8.2 Backup plan and evidence availability
+
+Live organization metadata returned plan free (tier_free). Supabase's current official Database Backups guide states that automatic daily backups are provided for Pro, Team, and Enterprise projects; it recommends Free projects regularly export data with supabase db dump and maintain off-site backups. The Production Checklist also states database backups are not available for download on Free Plan projects.
+
+Consequently, there is no basis to claim that this project has a Supabase-managed daily backup inventory or retention window. ACTIVE_HEALTHY does not prove a backup exists.
+
+Official documentation:
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/guides/deployment/going-into-prod
+
+INT-03 backup gate remains BLOCKED pending a successful manual logical export (or another independently verifiable backup artifact), with timestamp, checksum, storage location, and secure access evidence. Storage object bytes must be exported separately; the database dump alone does not contain Storage object contents.
+
+### 8.3 Isolated restore drill feasibility
+
+No backup artifact is available in the connected context, and no PostgreSQL client, pg_restore, Supabase CLI, or Docker runtime is installed in the execution environment. The connected Supabase tools do not provide a backup-download or restore-to-new-target operation. The only exposed project restore action targets a project by ID and is not safe to invoke against production.
+
+No isolated target was created: the standing constraint against paid Supabase development branches remains in force, and a new Supabase project could incur cost and requires explicit target/cost approval. No production restore was attempted.
+
+**Restore drill status: NOT RUN.** Required inputs are a verified manual database dump, a separate Storage object export, and an approved isolated local PostgreSQL/Supabase target. The drill should restore schema/data, validate migrations/constraints/indexes/representative records, restore Storage objects and metadata, and record timings plus recovery gaps. It must not point at production.
+
+### 8.4 Updated dispositions
+
+| Item | Updated disposition |
+|---|---|
+| INT-01 migration reconciliation | CLOSED |
+| INT-02 current trx-orders v6 live GET smoke test | PARTIAL — source reviewed; HTTP invocation unavailable and not executed |
+| INT-03 backup evidence | BLOCKED — organization is Free tier; automatic daily backup inventory cannot be assumed; manual export required |
+| INT-03 isolated restore drill | BLOCKED — no verified backup artifact or isolated restore runtime/target |
+
+**Overall remains NOT READY FOR FINAL ACCEPTANCE.** No production database writes, order creation, deployments, secret/config changes, restore operations, paid branch/project creation, or merges were performed during this follow-up.
