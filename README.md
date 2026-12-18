@@ -6,8 +6,16 @@ React 18 + Vite + TypeScript storefront for Apple products at The Exchange TRX.
 
 ```bash
 npm install
+cp .env.example .env.local
+```
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, then run:
+
+```bash
 npm run dev
 ```
+
+The browser configuration uses only the Supabase project URL and publishable key. Vite exposes `VITE_*` values to browser code: never place a service-role key, secret key, database password, or other private credential in these variables.
 
 ## Validate
 
@@ -17,9 +25,11 @@ npm run build
 npm run lint
 ```
 
+A valid Supabase URL and publishable key are required when the application initializes. The application rejects missing or malformed values and refuses keys with the Supabase secret/service-role prefixes.
+
 ## Environment
 
-Copy `.env.example` to `.env.local`. Keep `VITE_TRX_ORDERS_ATOMIC_ENABLED=false` until the backend migration chain, rate limiting, deployed Edge Functions, and controlled order verification have all passed.
+`.env.example` is the canonical template. Copy it to `.env.local` and supply the project publishable key. Keep `VITE_TRX_ORDERS_ATOMIC_ENABLED=false` until the backend migration chain, rate limiting, deployed Edge Functions, and controlled order verification have all passed and a separate production approval is granted.
 
 ## Supabase
 
@@ -30,8 +40,6 @@ Copy `.env.example` to `.env.local`. Keep `VITE_TRX_ORDERS_ATOMIC_ENABLED=false`
 - Order creation and guest order reads: `/functions/v1/trx-orders`
 
 Catalog data is fetched only through `trx-products`. Its deployed contract returns grouped products in `data`, each with a `variants` array, and pagination metadata in `meta`. List parameters include `search`, `type`, `brand`, `min_price`, `max_price`, `sort`, `page`, and `limit`. Product detail uses `item_group_id` alone.
-
-The browser uses the publishable key only. Never put a service-role key or other private credential in client code.
 
 ## Commerce architecture
 
@@ -45,7 +53,7 @@ The browser uses the publishable key only. Never put a service-role key or other
 - Shipping method is `pickup`; pickup location is L1.40, The Exchange TRX, Persiaran TRX, Tun Razak Exchange, Kuala Lumpur, Malaysia.
 - Manual payment methods are `cash`, `bank_transfer`, and `duitnow_qr`.
 
-See [Commerce Orders](docs/COMMERCE-ORDERS.md) for the migration sequence, RPC contract, rate limits, and regression tests. See [GAP Closure Plan v1.1](docs/GAP-CLOSURE-PLAN-v1.1.md) for the verified live reconciliation baseline, migration ownership, and deployment approval boundaries. The former inventory design is retained as a deprecated historical note in [Inventory Reservation](docs/INVENTORY-RESERVATION.md).
+See [Commerce Orders](docs/COMMERCE-ORDERS.md) for the RPC contract, rate limits, migration history, and regression tests. See [Live Migration Reconciliation](docs/LIVE-MIGRATION-RECONCILIATION.md) for the read-only live comparison and version mapping. See [Production Verification Checklist](docs/PRODUCTION-VERIFICATION-CHECKLIST.md) for production-readiness gates. The former inventory design is retained as a deprecated historical note in [Inventory Reservation](docs/INVENTORY-RESERVATION.md).
 
 ## Guest persistence
 
