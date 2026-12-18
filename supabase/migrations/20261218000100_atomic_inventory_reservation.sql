@@ -21,6 +21,33 @@ where p.quantity_to_sell_on_facebook is not null
   and p.quantity_to_sell_on_facebook >= 0
 on conflict (variant_id) do nothing;
 
+-- Future catalog imports may initialize missing inventory once from a non-null feed value.
+-- Existing ledger rows are never overwritten by catalog refreshes.
+create or replace function public.trx_seed_inventory_from_product()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if new.quantity_to_sell_on_facebook is not null
+     and new.quantity_to_sell_on_facebook >= 0 then
+    insert into public.trx_inventory (variant_id, stock_on_hand)
+    values (new.id, new.quantity_to_sell_on_facebook)
+    on conflict (variant_id) do nothing;
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.trx_seed_inventory_from_product() from public, anon, authenticated;
+grant execute on function public.trx_seed_inventory_from_product() to service_role;
+drop trigger if exists trx_products_seed_inventory on public.trx_products;
+create trigger trx_products_seed_inventory
+after insert or update of quantity_to_sell_on_facebook on public.trx_products
+for each row
+execute function public.trx_seed_inventory_from_product();
+
 create table if not exists public.trx_order_requests (
   idempotency_key text primary key,
   guest_session_id text not null,
