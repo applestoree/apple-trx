@@ -58,9 +58,15 @@ export default function ProductDetailPage() {
     <button className="btn secondary" onClick={() => toggleWishlist(product.item_group_id)}>
       {wishlist.includes(product.item_group_id) ? "Remove from wishlist" : "Save to wishlist"}
     </button>
-    <button className="btn primary wide" disabled={!canAdd} onClick={() => {
-      addToCart(variant, product.item_group_id, product.title);
-      navigate("/cart");
-    }}>{canAdd ? "Add to bag" : "Availability pending"}</button>
+    <div className="product-actions">
+      <button className="btn secondary" disabled={!canAdd} onClick={() => {
+        addToCart(variant, product.item_group_id, product.title);
+        navigate("/checkout");
+      }}>Buy now</button>
+      <button className="btn primary" disabled={!canAdd} onClick={() => {
+        addToCart(variant, product.item_group_id, product.title);
+        navigate("/cart");
+      }}>{canAdd ? "Add to bag" : "Availability pending"}</button>
+    </div>
   </div>;
 }
