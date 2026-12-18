@@ -4,6 +4,22 @@ import { useAppState } from "../../app/state";
 import { createOrder } from "./api/ordersApi";
 
 const ORDER_SUBMISSION_ENABLED = import.meta.env.VITE_TRX_ORDERS_ATOMIC_ENABLED === "true";
+function getIdempotencyKey(sessionId: string) {
+  const storageKey = "trx_apps_checkout_idempotency_v1_" + sessionId;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved && /^[0-9a-f-]{36}$/i.test(saved)) return saved;
+    const created = crypto.randomUUID();
+    localStorage.setItem(storageKey, created);
+    return created;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+function clearIdempotencyKey(sessionId: string) {
+  try { localStorage.removeItem("trx_apps_checkout_idempotency_v1_" + sessionId); } catch { /* Storage may be unavailable. */ }
+}
+
 export default function CheckoutPage() {
   const { cart, profile, updateProfile, guestSession, clearCart } = useAppState();
   const navigate = useNavigate();
@@ -15,7 +31,7 @@ export default function CheckoutPage() {
   const [postcode, setPostcode] = useState(profile.addresses.find((item) => item.isDefault)?.postcode ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey] = useState(() => getIdempotencyKey(guestSession.session_id));
 
   async function submit() {
     if (!name.trim() || !phone.trim() || !address.trim() || !city.trim() || !postcode.trim()) {
@@ -23,7 +39,7 @@ export default function CheckoutPage() {
       return;
     }
     if (!ORDER_SUBMISSION_ENABLED) {
-      setMessage("Checkout is not activated yet. The atomic inventory migration and Edge Function must be deployed and verified first.");
+      setMessage("Checkout is not activated yet. The inventory migration, approved stock data, and Edge Functions must be deployed and verified first.");
       return;
     }
     if (!cart.items.length || busy) return;
@@ -41,6 +57,7 @@ export default function CheckoutPage() {
         shipping_address: { address: address.trim(), city: city.trim(), postcode: postcode.trim(), country: "Malaysia" },
         items: cart.items.map(({ item_group_id, variant_id, quantity }) => ({ item_group_id, variant_id, quantity })),
       });
+      clearIdempotencyKey(guestSession.session_id);
       clearCart();
       navigate("/orders/" + encodeURIComponent(order.order_number), { replace: true });
     } catch (error) {
@@ -65,11 +82,11 @@ export default function CheckoutPage() {
         <label>Street address<textarea value={address} onChange={(event) => setAddress(event.target.value)} required /></label>
         <label>City<input value={city} onChange={(event) => setCity(event.target.value)} required /></label>
         <label>Postcode<input value={postcode} onChange={(event) => setPostcode(event.target.value)} inputMode="numeric" required /></label>
-        <p className="muted-note">Country: Malaysia · Shipping or pickup method and fees require store confirmation.</p>
+        <p className="muted-note">Country: Malaysia · The store must confirm the fulfilment method and any applicable fees.</p>
       </section>
       <div className="notice"><div>
         <b>Order submission is gated.</b>
-        <p>The atomic reservation implementation is prepared in this branch. Checkout stays disabled until its database migration and Edge Function are deployed and verified on the selected Supabase project.</p>
+        <p>Atomic inventory reservation is implemented in this branch. Checkout remains disabled until the migration, approved stock data, and Edge Functions are deployed and verified.</p>
       </div></div>
       {message && <p role="status" className="muted-note">{message}</p>}
       <button className="btn primary wide" disabled={busy || !ORDER_SUBMISSION_ENABLED} onClick={submit}>
