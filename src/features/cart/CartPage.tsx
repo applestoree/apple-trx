@@ -4,7 +4,7 @@ const money = (value: number) => new Intl.NumberFormat("en-MY", { style: "curren
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart } = useAppState();
   const total = cart.items.reduce((sum, item) => sum + item.price_snapshot * item.quantity, 0);
-  const unavailable = cart.items.some((item) => item.available_quantity < 1);
+  const unavailable = cart.items.some((item) => (item.available_quantity ?? 0) < 1);
   return <div className="stack">
     <div className="page-title"><small>YOUR SELECTION</small><h1>Your bag</h1></div>
     {!cart.items.length
@@ -16,11 +16,11 @@ export default function CartPage() {
             <b>{item.title}</b>
             <small>{[item.color, item.size].filter(Boolean).join(" · ")}</small>
             <strong>{money(item.price_snapshot)}</strong>
-            <small className="stock-note">{item.available_quantity > 0 ? item.available_quantity + " available when added" : "Stock needs to be reconfirmed"}</small>
+            <small className="stock-note">{(item.available_quantity ?? 0) > 0 ? item.available_quantity + " available when added" : "Stock needs to be reconfirmed"}</small>
             <div className="qty">
               <button disabled={item.quantity <= 1} onClick={() => updateQuantity(item.variant_id, item.quantity - 1)} aria-label="Decrease quantity">−</button>
               {item.quantity}
-              <button disabled={item.available_quantity < 1 || item.quantity >= item.available_quantity} onClick={() => updateQuantity(item.variant_id, item.quantity + 1)} aria-label="Increase quantity">+</button>
+              <button disabled={(item.available_quantity ?? 0) < 1 || item.quantity >= (item.available_quantity ?? 0)} onClick={() => updateQuantity(item.variant_id, item.quantity + 1)} aria-label="Increase quantity">+</button>
             </div>
           </div>
           <button className="remove" onClick={() => removeFromCart(item.variant_id)} aria-label="Remove item">Remove</button>
