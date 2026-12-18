@@ -32,6 +32,7 @@ create table if not exists public.trx_products (
 );
 
 alter table public.trx_products enable row level security;
+grant all on table public.trx_products to anon, authenticated, service_role;
 
 alter table public.trx_orders
   add column if not exists inventory_released_at timestamptz,
@@ -55,6 +56,8 @@ create table if not exists public.trx_inventory (
   constraint trx_inventory_reserved_lte_on_hand check (reserved_quantity <= stock_on_hand)
 );
 alter table public.trx_inventory enable row level security;
+revoke all on table public.trx_inventory from public, anon, authenticated;
+grant all on table public.trx_inventory to service_role;
 
 create table if not exists public.trx_order_requests (
   idempotency_key text primary key,
@@ -65,6 +68,8 @@ create table if not exists public.trx_order_requests (
 create index if not exists trx_order_requests_guest_session_idx
   on public.trx_order_requests (guest_session_id, created_at desc);
 alter table public.trx_order_requests enable row level security;
+revoke all on table public.trx_order_requests from public, anon, authenticated;
+grant all on table public.trx_order_requests to service_role;
 
 create table if not exists public.trx_order_events (
   id uuid primary key default gen_random_uuid(),
@@ -76,6 +81,8 @@ create table if not exists public.trx_order_events (
   created_at timestamptz not null default now()
 );
 alter table public.trx_order_events enable row level security;
+revoke all on table public.trx_order_events from public, anon, authenticated;
+grant all on table public.trx_order_events to service_role;
 
 create or replace function public.trx_seed_inventory_from_product()
 returns trigger language plpgsql security invoker set search_path = ''
@@ -150,6 +157,16 @@ begin
   return new;
 end;
 $function$;
+
+
+revoke all on function public.trx_seed_inventory_from_product() from public, anon, authenticated;
+grant execute on function public.trx_seed_inventory_from_product() to service_role;
+revoke all on function public.trx_prevent_product_delete_with_reservations() from public, anon, authenticated;
+grant execute on function public.trx_prevent_product_delete_with_reservations() to service_role;
+revoke all on function public.trx_finalize_order_inventory() from public, anon, authenticated;
+grant execute on function public.trx_finalize_order_inventory() to service_role;
+revoke all on function public.trx_log_order_event() from public, anon, authenticated;
+grant execute on function public.trx_log_order_event() to service_role;
 
 drop trigger if exists trx_products_seed_inventory on public.trx_products;
 create trigger trx_products_seed_inventory
