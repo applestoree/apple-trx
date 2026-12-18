@@ -45,7 +45,7 @@ The browser uses the publishable key only. Never put a service-role key or other
 - Shipping method is `pickup`; pickup location is L1.40, The Exchange TRX, Persiaran TRX, Tun Razak Exchange, Kuala Lumpur, Malaysia.
 - Manual payment methods are `cash`, `bank_transfer`, and `duitnow_qr`.
 
-See [Commerce Orders](docs/COMMERCE-ORDERS.md) for the migration sequence, RPC contract, rate limits, and regression tests. The former inventory design is retained as a deprecated historical note in [Inventory Reservation](docs/INVENTORY-RESERVATION.md).
+See [Commerce Orders](docs/COMMERCE-ORDERS.md) for the migration sequence, RPC contract, rate limits, and regression tests. See [GAP Closure Plan v1.1](docs/GAP-CLOSURE-PLAN-v1.1.md) for the verified live reconciliation baseline, migration ownership, and deployment approval boundaries. The former inventory design is retained as a deprecated historical note in [Inventory Reservation](docs/INVENTORY-RESERVATION.md).
 
 ## Guest persistence
 
