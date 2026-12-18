@@ -23,7 +23,21 @@ if ((parsedUrl.protocol !== "https:" && !isLocalHost) ||
   throw new Error("VITE_SUPABASE_URL must be an HTTPS Supabase project URL (or a local development URL).");
 }
 
-if (/^(sb_secret_|service_role)/i.test(configuredPublishableKey)) {
+function isServiceRoleJwt(key: string): boolean {
+  const parts = key.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "="));
+    return JSON.parse(decoded).role === "service_role";
+  } catch {
+    return false;
+  }
+}
+
+if (/^sb_secret_/i.test(configuredPublishableKey) ||
+    /service_role/i.test(configuredPublishableKey) ||
+    isServiceRoleJwt(configuredPublishableKey)) {
   throw new Error("A Supabase secret or service-role key must never be used in frontend configuration.");
 }
 
