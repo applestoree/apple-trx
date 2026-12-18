@@ -1,0 +1,7 @@
+project_id = "kvqukqlyzhokwmkyntad"
+
+[functions.trx-products]
+verify_jwt = false
+
+[functions.trx-orders]
+verify_jwt = false

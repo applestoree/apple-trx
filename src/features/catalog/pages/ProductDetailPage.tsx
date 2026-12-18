@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Heart, MapPin, Minus, Plus, Share2, ShieldCheck, ShoppingBag, Store, Truck } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, MapPin, Minus, Plus, Share2, ShieldCheck, ShoppingBag, Store } from "lucide-react";
 import { useCatalog, useProduct } from "../hooks/useCatalog";
 import { StateView } from "../../../components/StateView";
 import { ProductGrid } from "../../../components/ProductGrid";
@@ -92,9 +92,6 @@ export default function ProductDetailPage() {
     </>;
   }
 
-  const stock = variant.quantity_to_sell_on_facebook;
-  const canAdd = stock !== null && stock > 0;
-  const maxQty = canAdd ? stock : 1;
   const price = variant.price;
   const salePrice = variant.sale_price;
   const activePrice = salePrice ?? price ?? 0;
@@ -112,7 +109,6 @@ export default function ProductDetailPage() {
     { label: "Category", value: product.product_type },
     variant.color ? { label: "Color", value: variant.color } : null,
     variant.size ? { label: "Size / Capacity", value: variant.size } : null,
-    product.availability ? { label: "Availability", value: product.availability.replaceAll("_", " ") } : null,
     { label: "SKU", value: variant.id },
   ].filter((item): item is { label: string; value: string } => item !== null && Boolean(item.value));
 
@@ -215,9 +211,7 @@ export default function ProductDetailPage() {
       <div className="pdp-meta-strip">
         <span className="pdp-pill">{product.brand}</span>
         <span className="pdp-pill">{product.product_type}</span>
-        <span className={"pdp-stock-pill " + (canAdd ? "in-stock" : "pending")}>
-          {stock === null ? "Availability pending" : stock < 1 ? "Out of stock" : `${stock} available`}
-        </span>
+        <span className="pdp-stock-pill pending">Availability confirmed by store</span>
       </div>
     </section>
 
@@ -283,14 +277,14 @@ export default function ProductDetailPage() {
       <div className="pdp-qty-row">
         <div>
           <span>Quantity</span>
-          <small>{canAdd ? `${stock} units ready` : "Stock must be confirmed"}</small>
+          <small>Choose the quantity you would like to order.</small>
         </div>
         <div className="qty">
-          <button type="button" disabled={!canAdd || quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
+          <button type="button" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
             <Minus size={14}/>
           </button>
           <span>{quantity}</span>
-          <button type="button" disabled={!canAdd || quantity >= maxQty} onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))} aria-label="Increase quantity">
+          <button type="button"  onClick={() => setQuantity((q) => q + 1)} aria-label="Increase quantity">
             <Plus size={14}/>
           </button>
         </div>
@@ -312,12 +306,8 @@ export default function ProductDetailPage() {
           <div><b>In-store pickup</b><small>Collect at The Exchange TRX once confirmed by the store.</small></div>
         </div>
         <div className="pdp-info-item">
-          <Truck size={16}/>
-          <div><b>Delivery arrangement</b><small>The store confirms delivery options and any applicable fees.</small></div>
-        </div>
-        <div className="pdp-info-item">
           <ShieldCheck size={16}/>
-          <div><b>Server-verified stock</b><small>Inventory and final MYR prices are revalidated at checkout.</small></div>
+          <div><b>Store confirmation</b><small>The store confirms product availability and final order details after receiving your request.</small></div>
         </div>
       </div>
     </section>
@@ -359,26 +349,24 @@ export default function ProductDetailPage() {
       <button
         type="button"
         className="btn secondary"
-        disabled={!canAdd}
         onClick={() => {
           addToCart(variant, product.item_group_id, product.title, quantity);
           navigate("/cart");
         }}
       >
         <ShoppingBag size={16}/>
-        <span>{canAdd ? "Add to bag" : "Unavailable"}</span>
+        <span>Add to bag</span>
       </button>
       <button
         type="button"
         className="btn primary"
-        disabled={!canAdd}
         onClick={() => {
           clearCart();
           addToCart(variant, product.item_group_id, product.title, quantity);
           navigate("/checkout");
         }}
       >
-        {canAdd ? "Buy now" : "Availability pending"}
+        Buy now
       </button>
     </BottomAction>
   </div>;

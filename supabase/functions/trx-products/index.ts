@@ -39,7 +39,7 @@ const PRODUCT_COLUMNS = [
   "created_at",
   "updated_at",
 ].join(",");
-const PRODUCT_SELECT = PRODUCT_COLUMNS + ",trx_inventory(stock_on_hand,reserved_quantity)";
+const PRODUCT_SELECT = PRODUCT_COLUMNS;
 
 type JsonObject = Record<string, unknown>;
 type ProductRow = {
@@ -62,7 +62,6 @@ type ProductRow = {
   image_link: string | null;
   additional_image_link: unknown;
   quantity_to_sell_on_facebook: number | null;
-  trx_inventory: { stock_on_hand: number; reserved_quantity: number } | null;
   custom_label_0: string | null;
   custom_label_1: string | null;
   custom_label_2: string | null;
@@ -136,8 +135,6 @@ function normalizeImages(value: unknown): string[] {
 }
 
 function toVariant(row: ProductRow) {
-  const stockOnHand = row.trx_inventory ? Number(row.trx_inventory.stock_on_hand) : null;
-  const reservedQuantity = row.trx_inventory ? Number(row.trx_inventory.reserved_quantity) : 0;
   return {
     id: row.id,
     color: row.color,
@@ -146,7 +143,7 @@ function toVariant(row: ProductRow) {
     size: row.size,
     price: parseMoney(row.price),
     sale_price: parseMoney(row.sale_price),
-    quantity_to_sell_on_facebook: stockOnHand === null ? null : Math.max(0, stockOnHand - reservedQuantity),
+    quantity_to_sell_on_facebook: row.quantity_to_sell_on_facebook === null ? null : Number(row.quantity_to_sell_on_facebook),
   };
 }
 
@@ -168,17 +165,6 @@ function toProduct(row: ProductRow, variants: ProductRow[]) {
   };
 }
 
-function groupProducts(rows: ProductRow[]) {
-  const groups = new Map<string, ProductRow[]>();
-
-  for (const row of rows) {
-    const group = groups.get(row.item_group_id) ?? [];
-    group.push(row);
-    groups.set(row.item_group_id, group);
-  }
-
-  return [...groups.values()].map((variants) => toProduct(variants[0], variants));
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -242,69 +228,59 @@ Deno.serve(async (req: Request) => {
   try {
     const db = getAdminClient();
 
-    let query = db
-      .from("trx_products")
-      .select(PRODUCT_SELECT, { count: "exact" });
-
-    if (id) query = query.eq("id", id);
-    if (itemGroupId) query = query.eq("item_group_id", itemGroupId);
-    if (type) query = query.eq("product_type", type);
-    if (brand) query = query.ilike("brand", brand);
-    if (color) query = query.ilike("color", color);
-    if (size) query = query.ilike("size", size);
-    if (search) {
-      const escapedSearch = search.replace(/[\\%_,().]/g, " ").replace(/\s+/g, " ").trim();
-      if (escapedSearch) query = query.or(`title.ilike.%${escapedSearch}%,description.ilike.%${escapedSearch}%,brand.ilike.%${escapedSearch}%`);
+    if (id || itemGroupId) {
+      let query = db.from("trx_products").select(PRODUCT_SELECT);
+      if (id) query = query.eq("id", id);
+      if (itemGroupId) query = query.eq("item_group_id", itemGroupId);
+      const { data: rows, error } = await query;
+      if (error) {
+        console.error("trx-products detail query failed:", error.message);
+        return json(failure("DATABASE_ERROR", "Products could not be retrieved."), 500);
+      }
+      const detailRows = ((rows ?? []) as unknown as ProductRow[]).filter((row) => {
+        const effectivePrice = parseMoney(row.sale_price) ?? parseMoney(row.price);
+        return (minPrice === null || (effectivePrice !== null && effectivePrice >= minPrice)) &&
+          (maxPrice === null || (effectivePrice !== null && effectivePrice <= maxPrice));
+      });
+      if (id) {
+        const row = detailRows[0];
+        if (!row) return json(failure("PRODUCT_NOT_FOUND", "No product was found for the supplied id."), 404);
+        return json(success(toProduct(row, [row])));
+      }
+      if (!detailRows.length) return json(failure("PRODUCT_NOT_FOUND", "No product was found for the supplied item_group_id."), 404);
+      return json(success(toProduct(detailRows[0], detailRows)));
     }
 
-    const { data: rows, error, count } = await query;
+    const escapedSearch = search.replace(/[\\%_,().]/g, " ").replace(/\\s+/g, " ").trim();
+    const { data: result, error } = await db.rpc("trx_list_products", {
+      p_type: type || null,
+      p_brand: brand || null,
+      p_color: color || null,
+      p_size: size || null,
+      p_search: escapedSearch || null,
+      p_min_price: minPrice,
+      p_max_price: maxPrice,
+      p_sort: sort,
+      p_page: legacyOffset === null ? page : Math.floor(((offset ?? 1) - 1) / limit) + 1,
+      p_limit: limit,
+    });
 
-    if (error) {
-      console.error("trx-products query failed:", error.message);
+    if (error || !result || !Array.isArray(result.products)) {
+      console.error("trx-products paginated query failed:", error?.message ?? "invalid RPC response");
       return json(failure("DATABASE_ERROR", "Products could not be retrieved."), 500);
     }
 
-    const filteredRows = ((rows ?? []) as unknown as ProductRow[]).filter((row) => {
-      const effectivePrice = parseMoney(row.sale_price) ?? parseMoney(row.price);
-      return (minPrice === null || (effectivePrice !== null && effectivePrice >= minPrice)) &&
-        (maxPrice === null || (effectivePrice !== null && effectivePrice <= maxPrice));
-    });
-
-    if (id) {
-      const row = filteredRows[0];
-      if (!row) return json(failure("PRODUCT_NOT_FOUND", "No product was found for the supplied id."), 404);
-      return json(success(toProduct(row, [row])));
-    }
-
-    if (itemGroupId) {
-      const productRows = filteredRows.filter((row) => row.item_group_id === itemGroupId);
-      if (!productRows.length) return json(failure("PRODUCT_NOT_FOUND", "No product was found for the supplied item_group_id."), 404);
-      return json(success(toProduct(productRows[0], productRows)));
-    }
-
-    let products = groupProducts(filteredRows);
-    products.sort((a, b) => {
-      if (sort === "newest") return String(b.created_at).localeCompare(String(a.created_at));
-      const aPrice = Number((a.variants[0] as JsonObject).sale_price ?? (a.variants[0] as JsonObject).price ?? Number.POSITIVE_INFINITY);
-      const bPrice = Number((b.variants[0] as JsonObject).sale_price ?? (b.variants[0] as JsonObject).price ?? Number.POSITIVE_INFINITY);
-      if (sort === "price_asc") return aPrice - bPrice;
-      if (sort === "price_desc") return bPrice - aPrice;
-      const titleOrder = String(a.title).localeCompare(String(b.title));
-      return sort === "title_desc" ? -titleOrder : titleOrder;
-    });
-
-    const total = products.length;
     const effectivePage = legacyOffset === null ? page : Math.floor(((offset ?? 1) - 1) / limit) + 1;
-    const start = (effectivePage - 1) * limit;
-    const pagedProducts = products.slice(start, start + limit);
-
-    return json(success(pagedProducts, {
+    const total = Number(result.total) || 0;
+    const sourceRows = Number(result.source_rows) || 0;
+    const returned = result.products.length;
+    return json(success(result.products, {
       total,
       page: effectivePage,
       limit,
       total_pages: Math.ceil(total / limit),
-      has_next_page: start + pagedProducts.length < total,
-      returned: pagedProducts.length,
+      has_next_page: effectivePage * limit < total,
+      returned,
       filters: {
         type: type || null,
         brand: brand || null,
@@ -315,7 +291,7 @@ Deno.serve(async (req: Request) => {
         max_price: maxPrice,
         sort,
       },
-      source_rows: count ?? filteredRows.length,
+      source_rows: sourceRows,
     }));
   } catch (error) {
     console.error("trx-products request failed:", error instanceof Error ? error.message : "unknown error");

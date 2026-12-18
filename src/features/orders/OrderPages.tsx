@@ -70,7 +70,7 @@ export function OrderDetailPage() {
     <div className="page-title"><small>ORDER DETAILS</small><h1>{order.order_number}</h1><p>Placed {date(order.created_at)}</p></div>
     <section className="form-card"><div className="order-card-head"><h2>Order status</h2><span className="status-pill">{titleCase(order.status)}</span></div><p>Payment: {titleCase(order.payment_status)}</p><p>Fulfilment: {titleCase(order.shipping_status)}</p></section>
     <section className="form-card"><h2>Items</h2>{order.items.map((item) => <div className="order-item" key={item.variant_id}><div><b>{item.title}</b><small>{[item.color, item.size].filter(Boolean).join(" · ")} · Qty {item.quantity}</small></div><strong>{money(Number(item.line_total_myr))}</strong></div>)}</section>
-    <section className="form-card"><h2>Customer and fulfilment</h2><p>{order.customer_name}</p><p>{order.customer_phone}</p><p>{order.customer_email || "No email provided"}</p><p>{order.shipping_address?.address}, {order.shipping_address?.city} {order.shipping_address?.postcode}, {order.shipping_address?.country}</p></section>
+    <section className="form-card"><h2>Customer and fulfilment</h2><p>{order.customer_name}</p><p>{order.customer_phone}</p><p>{order.customer_email || "No email provided"}</p><p>Method: {titleCase(order.shipping_method || "pickup")}</p><p>{order.pickup_location || order.shipping_address?.address}</p><p>Payment method: {titleCase(order.payment_method || "cash")}</p></section>
     <section className="summary"><div><span>Subtotal</span><b>{money(Number(order.subtotal_myr ?? order.total_myr))}</b></div><div><span>Discount</span><b>{money(Number(order.discount_myr ?? 0))}</b></div><div><span>Shipping</span><b>{money(Number(order.shipping_fee_myr ?? 0))}</b></div><div><strong>Total</strong><strong>{money(Number(order.total_myr))}</strong></div></section>
     <BottomAction>
       <button className="btn secondary" onClick={() => navigate("/help")}>Contact support</button>
@@ -100,9 +100,9 @@ export function OrderTrackingPage() {
     <div className="page-title"><small>ORDER TRACKING</small><h1>Track order</h1><p>{id}</p></div>
     {loading ? <div className="state" role="status">Loading tracking status…</div> :
       error || !order ? <div className="state" role="alert"><p>{error || "Order not found."}</p><button className="btn secondary" onClick={() => void load()}>Try again</button></div> :
-      order.status === "cancelled" ? <div className="notice"><b>This order was cancelled.</b><p>Inventory was released when the order was cancelled.</p></div> :
+      order.status === "cancelled" ? <div className="notice"><b>This order was cancelled.</b><p>Please contact the store if you need assistance with this order.</p></div> :
       <section className="form-card"><h2>Order timeline</h2>{steps.map((step, index) => <div className={"timeline-step " + (index <= activeIndex ? "complete" : "")} key={step}><span className="timeline-dot"/><div><b>{titleCase(step)}</b><small>{index === activeIndex ? "Current order status" : index < activeIndex ? "Completed" : "Awaiting update"}</small></div></div>)}</section>
     }
-    <section className="form-card"><h2>Fulfilment updates</h2><p>Current status: {order ? titleCase(order.shipping_status) : "Unavailable"}</p><p>Live courier location and tracking number are not connected to this store yet. This page reflects the latest order status recorded by the store.</p></section>
+    <section className="form-card"><h2>Fulfilment updates</h2><p>Current status: {order ? titleCase(order.shipping_status) : "Unavailable"}</p><p>Pickup notifications are not connected to this store yet. This page reflects the latest order status recorded by the store.</p></section>
   </div>;
 }
