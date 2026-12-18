@@ -415,3 +415,20 @@ Required secure inputs to continue:
 Once the artifacts are supplied through a secure channel, they can be checksum-verified and restored into an isolated PostgreSQL 17 target using an ephemeral GitHub Actions runner or another local isolated runtime. The production project will not be used as a restore target.
 
 **INT-03 disposition: PARTIAL INVENTORY COMPLETE / BACKUP EXPORT BLOCKED.** No database dump, Storage object export, isolated restore, or production change has been performed.
+
+
+## 13. Roadmap execution trace — 2026-12-19
+
+| Phase | Result | Evidence |
+|---|---|---|
+| Phase 0 — Repository/environment re-audit | COMPLETE | PR #5 open; base \`main\`; branch unchanged except reconciliation documentation; CI workflow inventory and Supabase project/tool inventory rechecked |
+| Phase 1 — INT-02 gateway verification | COMPLETE | Two headerless GET requests returned HTTP 400 / \`INVALID_GUEST_SESSION\`; both correlated to deployed \`trx-orders\` v6 logs |
+| Phase 2 — Backup acquisition | PARTIAL / BLOCKED | Database schema, migrations, extensions, and Storage inventory captured read-only; no export credential or downloadable backup/object operation available |
+| Phase 3 — Isolated restore drill | NOT STARTED | Requires verified export package before restore |
+| Phase 4 — GAP closure | IN PROGRESS | INT-02 closed; INT-03 export blocker documented |
+| Phase 5 — CI and Final Review | IN PROGRESS | CI run \`50369733918\` passed for preceding branch commit \`0bb6a8e2c718028ced43146bf2c61553a1a83f8a\`; a new run is required for this final documentation commit |
+| Phase 6 — Acceptance decision | NOT STARTED | INT-03 remains open |
+
+The temporary INT-02 workflow was deleted after its two successful executions. The final PR file set contains only the reconciliation report; the temporary test workflow is not retained in the repository tree.
+
+No merge, deployment, production DDL/DML, order creation, secret/configuration change, production restore, paid Supabase branch/project creation, or production backup restore was performed.
