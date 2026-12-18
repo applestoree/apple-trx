@@ -222,3 +222,53 @@ No isolated target was created: the standing constraint against paid Supabase de
 | INT-03 isolated restore drill | BLOCKED — no verified backup artifact or isolated restore runtime/target |
 
 **Overall remains NOT READY FOR FINAL ACCEPTANCE.** No production database writes, order creation, deployments, secret/config changes, restore operations, paid branch/project creation, or merges were performed during this follow-up.
+
+
+## 9. Restore-drill execution attempt — 2026-12-19 02:52 +08:00
+
+### 9.1 Artifact and runtime preflight
+
+The requested local restore drill was attempted as a readiness/preflight task. The active execution environment was checked before any restore operation:
+
+| Check | Observed result |
+|---|---|
+| Mounted working directory `/mnt/data` | Empty; no database dump or Storage export present |
+| `psql` | Not installed / not on PATH |
+| `pg_restore` | Not installed / not on PATH |
+| `postgres` server binary | Not installed / not on PATH |
+| `docker` | Not installed / not on PATH |
+| `podman` | Not installed / not on PATH |
+| `supabase` CLI | Not installed / not on PATH |
+| Verified database backup artifact | Not available in the active execution context |
+| Verified Storage object export | Not available in the active execution context |
+
+The connected Postman tools available in this session expose collection/environment/monitor management but no direct one-shot HTTP request execution action. Therefore they cannot be represented as having produced the required live `trx-orders` GET response. No HTTP request was sent during this attempt.
+
+### 9.2 Restore execution and measured outcome
+
+**Restore drill: NOT RUN — BLOCKED AT PREFLIGHT.**
+
+No PostgreSQL instance was started, no SQL dump was restored, no Storage object was uploaded, and no source or target database was modified. Consequently, there are no valid restore timings, row-count comparisons, schema-diff results, object-count comparisons, or checksum results to report. Reporting numerical restore results in this state would be fabricated.
+
+| Validation | Result | Measurement |
+|---|---|---|
+| Restore schema | NOT RUN | No SQL artifact / PostgreSQL runtime |
+| Restore data | NOT RUN | No SQL artifact / PostgreSQL runtime |
+| Validate migration history | NOT RUN | No restored target |
+| Compare tables, columns, constraints, indexes | NOT RUN | No restored target |
+| Compare representative rows / row counts | NOT RUN | No restored target |
+| Restore Storage object bytes | NOT RUN | No Storage export |
+| Verify Storage object metadata/content types | NOT RUN | No Storage export or restored target |
+| End-to-end recovery timing | NOT MEASURED | Restore did not start |
+
+### 9.3 Required inputs to resume
+
+Provide the following artifacts in this conversation so the drill can run in a genuinely isolated local environment:
+
+1. Database logical exports: roles, schema, and data dumps, plus a manifest with export timestamp and SHA-256 checksums.
+2. Storage bucket inventory and object export, including a separate record of bucket/object metadata needed for recovery.
+3. The exact HTTP GET response (status, headers, body) for the headerless `trx-orders` v6 request, if that test has been run externally. Do not include API keys or other secrets.
+
+Once these inputs are present, the next run must first verify checksums and dump compatibility, then provision only an isolated local PostgreSQL target, restore schema and data, run structural/data checks, and restore Storage into an isolated destination. Production must not be used as either source for restore writes or target.
+
+**Updated disposition:** INT-03 remains BLOCKED; isolated restore drill remains NOT RUN. Overall result remains **NOT READY FOR FINAL ACCEPTANCE**. This addendum records a failed preflight, not a restore success. No merge, deployment, production database write, production order creation, or production restore was performed.
