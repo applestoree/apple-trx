@@ -45,6 +45,16 @@ The script enumerates buckets and nested objects, downloads every object, and re
 - Recompute every Storage object's SHA-256 before any restore.
 - Store the complete output directory in an encrypted, access-controlled location outside this public repository.
 
+## 3. Verify Storage checksums
+
+After exporting Storage objects, run:
+
+```bash
+node scripts/backup/verify-storage.mjs private-backups/storage-<timestamp>/storage-manifest.json
+```
+
+The verifier checks each exported object's byte size and SHA-256 against the manifest and exits non-zero on any missing, unsafe, truncated, or modified object.
+
 ## Important scope and exclusions
 
 Supabase CLI \`db dump\` applies Supabase-specific filtering. It is not a byte-for-byte physical image of the managed project. Storage object bytes are separate from Storage metadata in PostgreSQL and must be backed up separately. Edge Function source/configuration, secrets, Auth provider settings, project-level settings, and external integration credentials require separate recovery records and secure re-provisioning.
