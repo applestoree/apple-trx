@@ -1,0 +1,32 @@
+name: Backup Toolkit Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/backup/**"
+      - ".github/workflows/backup-toolkit-check.yml"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-backup-toolkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Validate shell syntax
+        run: bash -n scripts/backup/export-database.sh
+      - name: Validate Node.js syntax
+        run: node --check scripts/backup/export-storage.mjs
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint backup script
+        run: npx eslint scripts/backup/export-storage.mjs
