@@ -13,6 +13,8 @@ declare
   v_key text := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   v_session text := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   v_product_id text := 'trx-inventory-reservation-test';
+  v_second_product_id text := 'trx-inventory-reservation-test-b';
+  v_unknown_product_id text := 'trx-inventory-unconfigured-test';
 begin
   insert into public.trx_products (
     id, item_group_id, title, brand, product_type, price, sale_price, image_link
@@ -23,6 +25,15 @@ begin
 
   insert into public.trx_inventory (variant_id, stock_on_hand, reserved_quantity)
   values (v_product_id, 3, 0);
+
+  insert into public.trx_products (
+    id, item_group_id, title, brand, product_type, price, image_link
+  ) values
+    (v_second_product_id, 'trx-inventory-group-test', 'Inventory Reservation Test B', 'Apple', 'test', '100.00', 'https://example.invalid/test-b.png'),
+    (v_unknown_product_id, 'trx-inventory-group-test', 'Inventory Not Configured Test', 'Apple', 'test', '100.00', 'https://example.invalid/test-c.png');
+
+  insert into public.trx_inventory (variant_id, stock_on_hand, reserved_quantity)
+  values (v_second_product_id, 1, 0);
 
   v_order := public.trx_create_order(
     jsonb_build_object(
@@ -102,6 +113,56 @@ begin
   if v_stock <> 3 or v_reserved <> 0 then
     raise exception 'Failed reservation changed inventory; got on-hand % and reserved %.', v_stock, v_reserved;
   end if;
+
+
+  -- A later line-item failure must roll back earlier variant reservations.
+  begin
+    perform public.trx_create_order(
+      jsonb_build_object(
+        'guest_session_id', v_session,
+        'customer_name', 'Inventory Test',
+        'customer_phone', '+60123456789',
+        'shipping_address', jsonb_build_object('address', 'Test address', 'city', 'Kuala Lumpur', 'postcode', '50000')
+      ),
+      jsonb_build_array(
+        jsonb_build_object('item_group_id', 'trx-inventory-group-test', 'variant_id', v_product_id, 'quantity', 1),
+        jsonb_build_object('item_group_id', 'trx-inventory-group-test', 'variant_id', v_second_product_id, 'quantity', 2)
+      ),
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+    );
+    raise exception 'Expected multi-item insufficient stock error.';
+  exception
+    when sqlstate 'P0001' then
+      if sqlerrm not like 'INSUFFICIENT_STOCK:%' then raise; end if;
+  end;
+
+  select reserved_quantity into v_reserved
+  from public.trx_inventory where variant_id = v_product_id;
+  if v_reserved <> 0 then
+    raise exception 'Partial multi-item reservation was not rolled back; reserved %.', v_reserved;
+  end if;
+
+  -- Missing inventory is not interpreted as unlimited or zero-initialized stock.
+  begin
+    perform public.trx_create_order(
+      jsonb_build_object(
+        'guest_session_id', v_session,
+        'customer_name', 'Inventory Test',
+        'customer_phone', '+60123456789',
+        'shipping_address', jsonb_build_object('address', 'Test address', 'city', 'Kuala Lumpur', 'postcode', '50000')
+      ),
+      jsonb_build_array(jsonb_build_object(
+        'item_group_id', 'trx-inventory-group-test',
+        'variant_id', v_unknown_product_id,
+        'quantity', 1
+      )),
+      'ffffffff-ffff-4fff-8fff-ffffffffffff'
+    );
+    raise exception 'Expected inventory not configured error.';
+  exception
+    when sqlstate 'P0001' then
+      if sqlerrm not like 'INVENTORY_NOT_CONFIGURED:%' then raise; end if;
+  end;
 
   v_order := public.trx_create_order(
     jsonb_build_object(
