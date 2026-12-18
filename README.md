@@ -4,39 +4,69 @@ React 18 + Vite + TypeScript storefront for Apple products at The Exchange TRX.
 
 ## Run locally
 
-```bash
+\`\`\`bash
 npm install
 npm run dev
-```
+\`\`\`
 
 ## Validate
 
-```bash
+\`\`\`bash
 npm run typecheck
 npm run build
 npm run lint
-```
+\`\`\`
 
 ## Supabase
 
-- Project: `apple-trx`
-- Project ref: `kvqukqlyzhokwmkyntad`
-- URL: `https://kvqukqlyzhokwmkyntad.supabase.co`
-- Catalog: `/functions/v1/trx-products`
-- Order creation: `/functions/v1/trx-orders`
+- Project: \`apple-trx\`
+- Project ref: \`kvqukqlyzhokwmkyntad\`
+- URL: \`https://kvqukqlyzhokwmkyntad.supabase.co\`
+- Catalog: \`/functions/v1/trx-products\`
+- Order creation and guest order reads: \`/functions/v1/trx-orders\`
 
-Catalog data is fetched only through `trx-products`. Its deployed contract returns grouped products in `data`, each with a `variants` array, and pagination metadata in `meta`. List parameters include `search`, `type`, `brand`, `min_price`, `max_price`, `sort`, `page`, and `limit`. Product detail uses `item_group_id` alone.
+Catalog data is fetched only through \`trx-products\`. Its deployed contract returns grouped products in \`data\`, each with a \`variants\` array, and pagination metadata in \`meta\`. List parameters include \`search\`, \`type\`, \`brand\`, \`min_price\`, \`max_price\`, \`sort\`, \`page\`, and \`limit\`. Product detail uses \`item_group_id\` alone.
 
-The publishable key in `src/lib/supabase.ts` is intended for browser use. Never put service-role or private credentials in client code.
+The browser uses the publishable key only. Never put a service-role key or other private credential in client code.
 
 ## Guest persistence
 
-The app uses the required versioned localStorage keys: `trx_apps_cart_v1`, `trx_apps_wishlist_v1`, `trx_apps_recently_viewed_v1`, `trx_apps_profile_draft_v1`, and `trx_apps_guest_session_v1`.
+The app uses versioned localStorage keys:
+- \`trx_apps_cart_v1\`
+- \`trx_apps_wishlist_v1\`
+- \`trx_apps_recently_viewed_v1\`
+- \`trx_apps_profile_draft_v1\`
+- \`trx_apps_guest_session_v1\`
 
-## Checkout and remaining backend work
+Guest order reads are scoped by the high-entropy guest session UUID stored on the device. Clearing guest data also removes the local capability needed to read that session's orders.
 
-The selected project contains the live `trx-orders` Edge Function and `public.trx_orders` table. The function validates variant IDs and available quantity before inserting an order. Its current implementation does not reserve/decrement stock atomically, so checkout submission is disabled to avoid overselling. A server-side atomic inventory reservation/idempotency contract and order read endpoint are still required before production checkout and tracking can be enabled.
+## Inventory and orders
 
-Payment gateway, courier tracking, voucher validation, and notification delivery are not configured. Those pages show explicit unavailable/empty states rather than fabricated data. The app does not use Supabase Auth.
+The backend implementation is in:
+- \`supabase/migrations/20261218000100_atomic_inventory_reservation.sql\`
+- \`supabase/functions/trx-products/index.ts\`
+- \`supabase/functions/trx-orders/index.ts\`
+- \`supabase/tests/trx_inventory_reservation_test.sql\`
+
+The migration introduces \`public.trx_inventory\` as the inventory source of truth. It stores on-hand and reserved quantities separately. Order creation reserves all variants atomically in one Postgres transaction, uses an idempotency key to make retries safe, and snapshots server-side product prices. A cancellation releases the reservation; completion converts reserved units into sold units. The product Edge Function exposes available stock as \`stock_on_hand - reserved_quantity\`.
+
+**Production inventory is not populated yet.** At the last read-only check, all 199 rows in \`public.trx_products\` had \`quantity_to_sell_on_facebook IS NULL\`; there were no positive stock values. The migration seeds inventory only from non-null legacy quantities, so it will intentionally create no stock rows for the current catalog. Do not fabricate inventory quantities. Store-approved stock data must be loaded into \`public.trx_inventory\` before checkout can be enabled.
+
+Checkout is gated by \`VITE_TRX_ORDERS_ATOMIC_ENABLED=true\`. Keep it \`false\` until all of the following are verified on the selected Supabase project:
+1. Apply the inventory migration.
+2. Populate \`trx_inventory\` from an authoritative stock source.
+3. Deploy the inventory-aware \`trx-products\` and atomic \`trx-orders\` Edge Functions with JWT verification disabled, preserving their existing public function contract.
+4. Run the SQL regression script against an isolated test database and verify concurrent reservation behavior.
+5. Perform a controlled end-to-end order, cancellation, and completion test.
+
+No production migration or Edge Function deployment was performed as part of this branch work. Do not enable checkout before those steps.
+
+### Loading approved inventory
+
+Only use quantities supplied by the store's actual inventory source. The inventory table is service-role only and has RLS enabled without public policies. Inventory administration must use an approved server-side/admin workflow; never expose write access from the browser.
+
+### Remaining external integrations
+
+Voucher validation, payment processing, notification delivery, courier tracking, and live courier location are not configured. Their pages communicate those limitations instead of inventing data or successful integrations. The order tracking page displays the store-recorded order and fulfilment status only.
 
 TRX Apps is an independent retail experience, not an official Apple application.
