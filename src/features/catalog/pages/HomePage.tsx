@@ -70,7 +70,7 @@ export default function HomePage() {
     </section>
 
     <section>
-      <div className="section-title"><div><small>CURATED FOR YOU</small><h2>Featured products</h2></div><Link to="/shop">View all <ArrowRight size={14}/></Link></div>
+      <div className="section-title"><div><small>LATEST ARRIVALS</small><h2>New arrivals</h2></div><Link to="/shop">View all <ArrowRight size={14}/></Link></div>
       <StateView loading={catalog.loading} error={catalog.error} empty={catalog.products.length === 0 ? "No products are available yet." : undefined} retry={catalog.reload}/>
       {!catalog.loading && !catalog.error && <ProductGrid products={featured}/>}
     </section>
