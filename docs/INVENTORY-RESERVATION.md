@@ -60,3 +60,8 @@ Run it only on an isolated test database after applying the migration. Productio
 6. Set \`VITE_TRX_ORDERS_ATOMIC_ENABLED=true\` only in the frontend environment after all previous steps pass.
 
 Production database and Edge Function changes require explicit authorization and are intentionally not performed by this branch change.
+
+
+## Public endpoint abuse controls
+
+The existing order function is configured with JWT verification disabled. The revised handler preserves that contract for guest checkout, but idempotency is not an anti-abuse mechanism: a caller can still submit many unique requests. No verified CAPTCHA, IP rate-limit, or bot-mitigation provider is configured in this repository. Treat public order creation as a production launch blocker until an approved abuse-control mechanism is added and tested. CORS is not an authorization boundary.
