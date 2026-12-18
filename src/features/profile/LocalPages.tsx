@@ -119,7 +119,7 @@ export function VoucherPage() {
     <div className="page-title"><small>OFFERS</small><h1>Vouchers</h1><p>Apply a store voucher at checkout.</p></div>
     <section className="form-card">
       <label>Voucher code<input value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="Enter code" autoCapitalize="characters" /></label>
-      <button className="btn secondary wide" disabled={!code.trim()}>Apply voucher</button>
+      <button className="btn secondary wide" disabled>Voucher service unavailable</button>
       <p role="status">Voucher validation is not available yet. No discount will be applied until the store provides a verified voucher API.</p>
     </section>
     <div className="state"><p>No available vouchers.</p><small>Available offers will appear here when published by the store.</small></div>
