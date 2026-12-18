@@ -1,8 +1,25 @@
--- Atomic inventory reservation, guest-order idempotency, and cancellation release.
--- Apply only after reviewing this migration against the target project's live schema.
+-- Inventory source of truth, atomic guest order creation, idempotency, and stock finalization.
+-- Apply only after reviewing against the target project's live schema.
 
 alter table public.trx_orders
-  add column if not exists inventory_released_at timestamptz;
+  add column if not exists inventory_released_at timestamptz,
+  add column if not exists inventory_committed_at timestamptz;
+
+create table if not exists public.trx_inventory (
+  variant_id text primary key references public.trx_products(id) on delete cascade,
+  stock_on_hand integer not null check (stock_on_hand >= 0),
+  reserved_quantity integer not null default 0 check (reserved_quantity >= 0),
+  updated_at timestamptz not null default now(),
+  constraint trx_inventory_reserved_lte_on_hand check (reserved_quantity <= stock_on_hand)
+);
+
+-- Seed only explicitly populated legacy stock. Null stock is unknown, never assumed to be available.
+insert into public.trx_inventory (variant_id, stock_on_hand)
+select p.id, p.quantity_to_sell_on_facebook
+from public.trx_products as p
+where p.quantity_to_sell_on_facebook is not null
+  and p.quantity_to_sell_on_facebook >= 0
+on conflict (variant_id) do nothing;
 
 create table if not exists public.trx_order_requests (
   idempotency_key text primary key,
@@ -17,8 +34,11 @@ create index if not exists trx_order_requests_guest_session_idx
 create index if not exists trx_orders_guest_session_created_at_idx
   on public.trx_orders (guest_session_id, created_at desc);
 
+alter table public.trx_inventory enable row level security;
 alter table public.trx_order_requests enable row level security;
+revoke all on table public.trx_inventory from public, anon, authenticated;
 revoke all on table public.trx_order_requests from public, anon, authenticated;
+grant all on table public.trx_inventory to service_role;
 grant all on table public.trx_order_requests to service_role;
 
 create or replace function public.trx_create_order(
@@ -38,7 +58,6 @@ declare
   v_existing_session_id text;
   v_item record;
   v_product record;
-  v_quantity integer;
   v_unit_price numeric(12,2);
   v_line_total numeric(12,2);
   v_subtotal numeric(12,2) := 0;
@@ -46,8 +65,8 @@ declare
   v_order public.trx_orders%rowtype;
   v_title text;
 begin
-  if jsonb_typeof(p_order) <> 'object'
-     or jsonb_typeof(p_items) <> 'array'
+  if jsonb_typeof(p_order) is distinct from 'object'
+     or jsonb_typeof(p_items) is distinct from 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 100
      or p_idempotency_key is null
@@ -79,7 +98,6 @@ begin
     if v_existing_session_id is distinct from v_guest_session_id then
       raise exception using errcode = 'P0001', message = 'IDEMPOTENCY_KEY_CONFLICT';
     end if;
-
     if v_existing_order_id is null then
       raise exception using errcode = 'P0001', message = 'IDEMPOTENT_ORDER_NOT_READY';
     end if;
@@ -89,29 +107,21 @@ begin
     where o.id = v_existing_order_id;
 
     return jsonb_build_object(
-      'id', v_order.id,
-      'order_number', v_order.order_number,
-      'guest_session_id', v_order.guest_session_id,
-      'items', v_order.items,
-      'subtotal_myr', v_order.subtotal_myr,
-      'discount_myr', v_order.discount_myr,
-      'shipping_fee_myr', v_order.shipping_fee_myr,
-      'total_myr', v_order.total_myr,
-      'currency', v_order.currency,
-      'status', v_order.status,
-      'payment_status', v_order.payment_status,
-      'shipping_status', v_order.shipping_status,
+      'id', v_order.id, 'order_number', v_order.order_number,
+      'guest_session_id', v_order.guest_session_id, 'items', v_order.items,
+      'subtotal_myr', v_order.subtotal_myr, 'discount_myr', v_order.discount_myr,
+      'shipping_fee_myr', v_order.shipping_fee_myr, 'total_myr', v_order.total_myr,
+      'currency', v_order.currency, 'status', v_order.status,
+      'payment_status', v_order.payment_status, 'shipping_status', v_order.shipping_status,
       'created_at', v_order.created_at
     );
   end if;
 
-  -- Aggregate duplicate variant IDs and lock/update variants in stable ID order.
+  -- Aggregate duplicate variants and lock inventory rows in stable ID order.
   for v_item in
     select item.item_group_id, item.variant_id, sum(item.quantity)::integer as quantity
     from jsonb_to_recordset(p_items) as item(
-      item_group_id text,
-      variant_id text,
-      quantity integer
+      item_group_id text, variant_id text, quantity integer
     )
     group by item.item_group_id, item.variant_id
     order by item.variant_id
@@ -121,14 +131,15 @@ begin
       raise exception using errcode = '22023', message = 'INVALID_ORDER_ITEMS';
     end if;
 
-    -- This conditional UPDATE is the inventory lock and reservation operation.
-    -- PostgreSQL rechecks the predicate after waiting for a concurrent row updater.
-    update public.trx_products as p
-       set quantity_to_sell_on_facebook = coalesce(p.quantity_to_sell_on_facebook, 0) - v_item.quantity,
+    -- Conditional UPDATE obtains a row lock and rechecks available stock after lock waits.
+    update public.trx_inventory as i
+       set reserved_quantity = i.reserved_quantity + v_item.quantity,
            updated_at = now()
-     where p.id = v_item.variant_id
+      from public.trx_products as p
+     where i.variant_id = p.id
+       and p.id = v_item.variant_id
        and p.item_group_id = v_item.item_group_id
-       and coalesce(p.quantity_to_sell_on_facebook, 0) >= v_item.quantity
+       and i.stock_on_hand - i.reserved_quantity >= v_item.quantity
      returning p.id, p.item_group_id, p.title, p.brand, p.product_type,
                p.color, p.size, p.image_link, p.price, p.sale_price
           into v_product;
@@ -142,6 +153,12 @@ begin
       if not found then
         raise exception using errcode = 'P0001', message = 'PRODUCT_NOT_FOUND';
       end if;
+
+      perform 1 from public.trx_inventory as i where i.variant_id = v_item.variant_id;
+      if not found then
+        raise exception using errcode = 'P0001', message = 'INVENTORY_NOT_CONFIGURED:' || coalesce(v_title, 'product');
+      end if;
+
       raise exception using errcode = 'P0001', message = 'INSUFFICIENT_STOCK:' || coalesce(v_title, 'product');
     end if;
 
@@ -206,18 +223,12 @@ begin
    where idempotency_key = p_idempotency_key;
 
   return jsonb_build_object(
-    'id', v_order.id,
-    'order_number', v_order.order_number,
-    'guest_session_id', v_order.guest_session_id,
-    'items', v_order.items,
-    'subtotal_myr', v_order.subtotal_myr,
-    'discount_myr', v_order.discount_myr,
-    'shipping_fee_myr', v_order.shipping_fee_myr,
-    'total_myr', v_order.total_myr,
-    'currency', v_order.currency,
-    'status', v_order.status,
-    'payment_status', v_order.payment_status,
-    'shipping_status', v_order.shipping_status,
+    'id', v_order.id, 'order_number', v_order.order_number,
+    'guest_session_id', v_order.guest_session_id, 'items', v_order.items,
+    'subtotal_myr', v_order.subtotal_myr, 'discount_myr', v_order.discount_myr,
+    'shipping_fee_myr', v_order.shipping_fee_myr, 'total_myr', v_order.total_myr,
+    'currency', v_order.currency, 'status', v_order.status,
+    'payment_status', v_order.payment_status, 'shipping_status', v_order.shipping_status,
     'created_at', v_order.created_at
   );
 end;
@@ -226,7 +237,7 @@ $function$;
 revoke all on function public.trx_create_order(jsonb, jsonb, text) from public, anon, authenticated;
 grant execute on function public.trx_create_order(jsonb, jsonb, text) to service_role;
 
-create or replace function public.trx_release_order_inventory_on_cancel()
+create or replace function public.trx_finalize_order_inventory()
 returns trigger
 language plpgsql
 security invoker
@@ -235,8 +246,8 @@ as $function$
 declare
   v_item record;
 begin
-  if old.status = 'cancelled' and new.status <> 'cancelled' then
-    raise exception using errcode = 'P0001', message = 'CANCELLED_ORDER_IS_TERMINAL';
+  if old.status in ('cancelled', 'completed') and new.status <> old.status then
+    raise exception using errcode = 'P0001', message = 'FINAL_ORDER_STATUS_IS_TERMINAL';
   end if;
 
   if new.status = 'cancelled'
@@ -248,27 +259,48 @@ begin
       group by item.variant_id
       order by item.variant_id
     loop
-      update public.trx_products as p
-         set quantity_to_sell_on_facebook = coalesce(p.quantity_to_sell_on_facebook, 0) + v_item.quantity,
+      update public.trx_inventory as i
+         set reserved_quantity = i.reserved_quantity - v_item.quantity,
              updated_at = now()
-       where p.id = v_item.variant_id;
-
+       where i.variant_id = v_item.variant_id
+         and i.reserved_quantity >= v_item.quantity;
       if not found then
         raise exception using errcode = 'P0001', message = 'INVENTORY_RELEASE_FAILED';
       end if;
     end loop;
-
     new.inventory_released_at := now();
+  end if;
+
+  if new.status = 'completed'
+     and old.status is distinct from new.status
+     and new.inventory_committed_at is null then
+    for v_item in
+      select item.variant_id, sum(item.quantity)::integer as quantity
+      from jsonb_to_recordset(new.items) as item(variant_id text, quantity integer)
+      group by item.variant_id
+      order by item.variant_id
+    loop
+      update public.trx_inventory as i
+         set stock_on_hand = i.stock_on_hand - v_item.quantity,
+             reserved_quantity = i.reserved_quantity - v_item.quantity,
+             updated_at = now()
+       where i.variant_id = v_item.variant_id
+         and i.reserved_quantity >= v_item.quantity
+         and i.stock_on_hand >= v_item.quantity;
+      if not found then
+        raise exception using errcode = 'P0001', message = 'INVENTORY_COMMIT_FAILED';
+      end if;
+    end loop;
+    new.inventory_committed_at := now();
   end if;
 
   return new;
 end;
 $function$;
 
-drop trigger if exists trx_orders_release_inventory_on_cancel on public.trx_orders;
-create trigger trx_orders_release_inventory_on_cancel
+revoke all on function public.trx_finalize_order_inventory() from public, anon, authenticated;
+drop trigger if exists trx_orders_finalize_inventory on public.trx_orders;
+create trigger trx_orders_finalize_inventory
 before update of status on public.trx_orders
 for each row
-execute function public.trx_release_order_inventory_on_cancel();
-
-revoke all on function public.trx_release_order_inventory_on_cancel() from public, anon, authenticated;
+execute function public.trx_finalize_order_inventory();
