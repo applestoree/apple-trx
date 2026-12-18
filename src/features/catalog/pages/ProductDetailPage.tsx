@@ -12,7 +12,7 @@ export default function ProductDetailPage() {
   const navigate = useNavigate();
   const query = useProduct(item_group_id);
   const related = useCatalog({ category: query.product?.product_type, page: 1, limit: 5, sort: "newest" });
-  const { addToCart, addRecentlyViewed, toggleWishlist, wishlist } = useAppState();
+  const { addToCart, clearCart, addRecentlyViewed, toggleWishlist, wishlist } = useAppState();
   const [selected, setSelected] = useState<ProductVariant | null>(null);
   const product = query.product;
 
@@ -60,6 +60,7 @@ export default function ProductDetailPage() {
     </button>
     <div className="product-actions">
       <button className="btn secondary" disabled={!canAdd} onClick={() => {
+        clearCart();
         addToCart(variant, product.item_group_id, product.title);
         navigate("/checkout");
       }}>Buy now</button>
