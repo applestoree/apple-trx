@@ -13,7 +13,7 @@ export default defineConfig({
       reuseExistingServer: false, timeout: 30000,
     },
     {
-      command: "deno run --allow-net --allow-env --allow-read supabase/functions/trx-orders/index.ts",
+      command: "deno run --node-modules-dir=auto --allow-net --allow-env --allow-read supabase/functions/trx-orders/index.ts",
       wait: { stdout: /Listening on/ },
       reuseExistingServer: false, timeout: 30000,
       env: {

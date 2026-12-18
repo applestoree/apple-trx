@@ -34,7 +34,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "OPTIONS") return send(res, 204, null);
 
     if (url.pathname === "/functions/v1/trx-orders") {
-      const headers = new Headers(req.headers);
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(req.headers)) {
+        if (typeof value === "string") headers.set(name, value);
+        else if (Array.isArray(value)) headers.set(name, value.join(", "));
+      }
       headers.set("cf-connecting-ip", "127.0.0.1");
       headers.set("apikey", publishableKey);
       const upstream = await fetch(edgeFunction + url.pathname + url.search, {
