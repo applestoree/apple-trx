@@ -53,7 +53,7 @@ The legacy `delivered` value is not part of the order status contract. The separ
 
 The order creation endpoint is public for guest checkout. Idempotency is not a rate limiter.
 
-The PR implementation uses a database-backed fixed-window limiter. **The rate-limit dependency and catalog/status contract migration are not yet present in live Supabase**: both forward migrations must be reviewed and applied before deploying their matching Edge Functions.
+The PR implementation uses a database-backed fixed-window limiter. **The three least-privilege, rate-limit, and catalog/status forward migrations are not yet present in live Supabase**. Apply and verify all three before deploying the matching Edge Functions.
 
 | Scope | Limit | Window |
 |---|---:|---:|
@@ -79,8 +79,9 @@ The commerce migration slice is replayed in this order:
 7. `20261218133713_drop_trx_orders_inventory_committed_at.sql` — already applied in live.
 8. `20261218134000_trx_order_rate_limits.sql` — new forward migration; **not applied to live**.
 9. `20261218134500_commerce_contract_and_catalog_pagination.sql` — new forward migration; **not applied to live**.
+10. `20261218135000_trx_products_least_privilege.sql` — new forward migration; **not applied to live**.
 
-The two cleanup migrations match the versions and names already recorded in the live Supabase migration history. They remove legacy triggers/functions and inventory marker columns while retaining the order status terminal-state guard under a neutral function name. The rate-limit migration is deliberately versioned after the current live migration head. The next forward migration removes the unsupported `delivered` order status and adds the service-role-only `trx_list_products` RPC so catalog filtering, grouping, sorting, counts, and pagination execute in PostgreSQL rather than loading the entire table into the Edge Function.
+The two cleanup migrations match the versions and names already recorded in the live Supabase migration history. They remove legacy triggers/functions and inventory marker columns while retaining the order status terminal-state guard under a neutral function name. The rate-limit migration is deliberately versioned after the current live migration head. The next forward migration removes the unsupported `delivered` order status and adds the service-role-only `trx_list_products` RPC so catalog filtering, grouping, sorting, counts, and pagination execute in PostgreSQL rather than loading the entire table into the Edge Function. The final forward migration revokes all direct table privileges on `trx_products` from `PUBLIC`, `anon`, and `authenticated`, retaining the required access for `service_role`. This matches the frontend's Edge Function-only catalog access path.
 
 The shared Supabase project also contains WhatsApp backend migrations maintained outside this repository. The commerce migration replay is intentionally scoped to the commerce schema; this repository alone is not a complete reset/rebuild source for the entire shared project.
 
@@ -99,7 +100,7 @@ The CI commerce job creates an isolated PostgreSQL database, replays the commerc
 - Session rate limit rejects the sixth request within one window.
 - Concurrent same-key requests produce exactly one order.
 
-- Rate-limit table RLS, anon/authenticated denial, service-role access, and SECURITY INVOKER are asserted.
+- Product and rate-limit table RLS, anon/authenticated denial, service-role access, private RPC execution, and SECURITY INVOKER are asserted.
 - Edge Function fail-closed behavior returns 503 for missing/error/malformed rate-limit dependencies; explicit denials return 429.
 - The unsupported `delivered` order status is rejected.
 - Legacy inventory and order-event triggers/functions are asserted absent.
@@ -115,7 +116,7 @@ Keep `VITE_TRX_ORDERS_ATOMIC_ENABLED=false` until all of the following are verif
 1. The migration sequence is reviewed and applied to the selected Supabase project.
 2. The legacy order event trigger/function is removed and the order guard is verified.
 3. `trx-products` and `trx-orders` are deployed from the reviewed repository revision.
-4. The rate-limit migration and the following commerce contract/catalog pagination migration are applied before deploying the matching Edge Functions.
+4. All three forward migrations (rate limiting, catalog/status contract, and product least-privilege) are applied and verified before deploying the matching Edge Functions.
 5. CI and controlled end-to-end checks pass.
 6. An explicit production rollout approval is given.
 
