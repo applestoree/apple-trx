@@ -50,7 +50,14 @@ type Envelope<T> = { success: boolean; data: T | null; error: null | { message?:
 
 export async function createOrder(input: CreateOrderInput): Promise<Order> {
   const { data, error } = await supabase.functions.invoke("trx-orders", { body: input });
-  if (error) throw new Error(error.message || "Unable to submit the order.");
+  if (error) {
+    const context = (error as Error & { context?: Response }).context;
+    if (context) {
+      const responseBody = await context.clone().json().catch(() => null) as Envelope<Order> | null;
+      throw new Error(responseBody?.error?.message || error.message || "Unable to submit the order.");
+    }
+    throw new Error(error.message || "Unable to submit the order.");
+  }
   const payload = data as Envelope<Order> | null;
   if (!payload?.success || !payload.data?.order_number) {
     throw new Error(payload?.error?.message || "The order service returned an invalid response.");
