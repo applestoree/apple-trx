@@ -1,0 +1,69 @@
+name: TRX Apps CI
+on:
+  push:
+    branches: [main, feat/trx-apps-v1.0]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: npm install
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name, v] of Object.entries(a.vulnerabilities || {})) console.log(name + ": " + v.severity + ", range=" + v.range + ", fix=" + JSON.stringify(v.fixAvailable));'
+      - name: Enforce dependency audit
+        run: npm audit --audit-level=moderate
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run lint
+      - name: Check Supabase Edge Functions
+        run: deno check --node-modules-dir=auto supabase/functions/trx-products/index.ts supabase/functions/trx-orders/index.ts
+
+  inventory-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: trx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d trx_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create isolated test schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/tests/setup_inventory_test.sql
+      - name: Apply inventory migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261218000100_atomic_inventory_reservation.sql
+      - name: Run inventory regression tests
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGUSER: postgres
+          PGDATABASE: trx_test
+        run: |
+          psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/tests/trx_inventory_reservation_test.sql
+          bash supabase/tests/concurrent_inventory_reservation.sh
