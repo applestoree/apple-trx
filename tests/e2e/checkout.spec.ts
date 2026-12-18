@@ -41,7 +41,7 @@ test("browser checkout persists a PostgreSQL order and retrieves it through HTTP
   expect(browserRequests).toContain("POST");
   expect(browserRequests).toContain("GET");
 
-  const persisted = await request.get("/__test/inspect?guest_session_id=" + guestSessionId);
+  const persisted = await request.get("http://127.0.0.1:54322/__test/inspect?guest_session_id=" + guestSessionId);
   expect(persisted.ok()).toBeTruthy();
   const rows = await persisted.json();
   expect(rows).toHaveLength(1);
