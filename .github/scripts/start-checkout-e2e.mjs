@@ -1,10 +1,13 @@
 import { spawn } from "node:child_process";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const children = [];
 const env = { ...process.env };
-function launch(command, args, extraEnv = {}) {
+function launch(command, args, extraEnv = {}, cwd = process.cwd()) {
   const child = spawn(command, args, {
-    cwd: process.cwd(),
+    cwd,
     env: { ...env, ...extraEnv },
     stdio: "inherit",
   });
@@ -18,14 +21,16 @@ function launch(command, args, extraEnv = {}) {
 }
 
 launch("node", [".github/scripts/checkout-e2e-postgrest-bridge.mjs"]);
+const denoRoot = mkdtempSync(join(tmpdir(), "trx-orders-checkout-e2e-"));
+cpSync("supabase/functions/trx-orders", join(denoRoot, "trx-orders"), { recursive: true });
 launch("deno", [
-  "run", "--node-modules-dir=auto", "--allow-net", "--allow-env", "--allow-read",
-  "supabase/functions/trx-orders/index.ts",
+  "run", "--allow-net", "--allow-env", "--allow-read",
+  join(denoRoot, "trx-orders/index.ts"),
 ], {
   SUPABASE_URL: "http://127.0.0.1:54322",
   SUPABASE_SERVICE_ROLE_KEY: "local-e2e-service-role-key",
   SUPABASE_SECRET_KEYS: "{\"default\":\"local-e2e-service-role-key\"}",
-});
+}, denoRoot);
 launch("npm", ["run", "dev", "--", "--host", "127.0.0.1", "--port", "3000"], {
   VITE_SUPABASE_URL: "http://127.0.0.1:54322",
   VITE_SUPABASE_PUBLISHABLE_KEY: "local-e2e-publishable-key",
@@ -69,3 +74,4 @@ function shutdown() {
 }
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+process.on("exit", () => rmSync(denoRoot, { recursive: true, force: true }));
