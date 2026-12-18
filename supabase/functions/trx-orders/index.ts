@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { getRateLimitRejection } from "./rateLimit.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -171,15 +172,13 @@ async function createOrder(req: Request) {
     p_ip_fingerprint: ipFingerprint,
     p_session_fingerprint: sessionFingerprint,
   });
-  if (rateLimitError || !rateLimit || typeof rateLimit.allowed !== "boolean") {
-    console.error("trx-orders rate limit failed:", rateLimitError?.message ?? "invalid rate limit response");
-    return json(failure("RATE_LIMIT_UNAVAILABLE", "Order protection is temporarily unavailable. Please try again later."), 503);
-  }
-  if (!rateLimit.allowed) {
-    const retryAfter = Math.max(1, Number(rateLimit.retry_after_seconds) || 600);
-    return json(failure("RATE_LIMITED", "Too many order attempts. Please wait before trying again."), 429, {
-      "Retry-After": String(retryAfter),
-    });
+  const rateLimitRejection = getRateLimitRejection(rateLimit, Boolean(rateLimitError));
+  if (rateLimitRejection) {
+    if (rateLimitRejection.status === 503) {
+      console.error("trx-orders rate limit failed:", rateLimitError?.message ?? "invalid rate limit response");
+    }
+    return json(failure(rateLimitRejection.code, rateLimitRejection.message), rateLimitRejection.status,
+      rateLimitRejection.retryAfter ? { "Retry-After": rateLimitRejection.retryAfter } : {});
   }
 
   const { data, error } = await db.rpc("trx_create_order", {

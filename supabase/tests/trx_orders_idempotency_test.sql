@@ -8,6 +8,10 @@ declare
   v_invalid_payment boolean := false;
   v_invalid_shipping boolean := false;
   v_terminal_guard boolean := false;
+  v_invalid_delivered boolean := false;
+  v_catalog_page jsonb;
+  v_catalog_last_page jsonb;
+  v_legacy_name text;
   v_session text := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   v_key text := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   v_product text := 'trx-commerce-idempotency-test';
@@ -55,6 +59,35 @@ begin
   end if;
   if (v_first->'items'->0->>'quantity')::integer <> 100 then
     raise exception 'No-stock-validation behavior did not preserve the requested quantity.';
+  end if;
+
+  -- More than the Data API's default 1,000-row cap: SQL pagination must remain complete.
+  insert into public.trx_products (
+    id,item_group_id,title,brand,product_type,price,image_link,quantity_to_sell_on_facebook
+  )
+  select
+    'trx-page-test-' || i::text,
+    'trx-page-group-' || i::text,
+    'Catalog Pagination Test ' || lpad(i::text,4,'0'),
+    'Apple',
+    'pagination-test',
+    '10.00',
+    'https://example.invalid/catalog-test.png',
+    0
+  from generate_series(1,1001) as i;
+
+  v_catalog_page := public.trx_list_products(
+    null,null,null,null,null,null,null,'title_asc',1,100
+  );
+  v_catalog_last_page := public.trx_list_products(
+    null,null,null,null,null,null,null,'title_asc',11,100
+  );
+  if (v_catalog_page->>'total')::integer <> 1002
+     or jsonb_array_length(v_catalog_page->'products') <> 100 then
+    raise exception 'Database-side catalog pagination returned an incorrect first page or total.';
+  end if;
+  if jsonb_array_length(v_catalog_last_page->'products') <> 2 then
+    raise exception 'Database-side catalog pagination omitted products beyond row 1,000.';
   end if;
 
   v_retry := public.trx_create_order(
@@ -125,6 +158,15 @@ begin
   end;
   if not v_invalid_shipping then raise exception 'Unsupported shipping method was not rejected.'; end if;
 
+  begin
+    update public.trx_orders set status='delivered' where id=(v_first->>'id')::uuid;
+  exception when check_violation then
+    v_invalid_delivered := true;
+  end;
+  if not v_invalid_delivered then
+    raise exception 'The unsupported delivered order status was accepted.';
+  end if;
+
   update public.trx_orders set status='completed' where id=(v_first->>'id')::uuid;
   begin
     update public.trx_orders set status='cancelled' where id=(v_first->>'id')::uuid;
@@ -133,13 +175,70 @@ begin
   end;
   if not v_terminal_guard then raise exception 'Terminal order status transition was not blocked.'; end if;
 
-  if exists (
-    select 1 from pg_trigger
-    where tgrelid='public.trx_orders'::regclass and not tgisinternal
-      and tgname='trx_orders_log_events'
-  ) then raise exception 'Legacy order event trigger remains installed.'; end if;
+  -- Assert every legacy trigger and function created by the historical commerce migration is gone.
+  foreach v_legacy_name in array array[
+    'trx_products_seed_inventory',
+    'trx_products_prevent_delete_with_reservations',
+    'trx_orders_finalize_inventory',
+    'trx_orders_log_events'
+  ] loop
+    if exists (
+      select 1 from pg_trigger
+      where not tgisinternal and tgname = v_legacy_name
+    ) then
+      raise exception 'Legacy trigger remains installed: %', v_legacy_name;
+    end if;
+  end loop;
+
+  foreach v_legacy_name in array array[
+    'trx_finalize_order_inventory',
+    'trx_seed_inventory_from_product',
+    'trx_prevent_product_delete_with_reservations',
+    'trx_log_order_event'
+  ] loop
+    if to_regprocedure('public.' || v_legacy_name || '()') is not null then
+      raise exception 'Legacy function remains installed: %', v_legacy_name;
+    end if;
+  end loop;
 end
 $test$;
+
+-- Rate-limit storage and RPC must remain private to service_role.
+do $rate_privilege_test$
+declare
+  v_function_oid oid := to_regprocedure('public.trx_consume_order_rate_limit(text,text)');
+begin
+  if not (select relrowsecurity from pg_class where oid='public.trx_order_rate_limits'::regclass) then
+    raise exception 'Rate-limit table must have RLS enabled.';
+  end if;
+  if has_table_privilege('anon','public.trx_order_rate_limits','SELECT')
+     or has_table_privilege('anon','public.trx_order_rate_limits','INSERT')
+     or has_table_privilege('anon','public.trx_order_rate_limits','UPDATE')
+     or has_table_privilege('anon','public.trx_order_rate_limits','DELETE')
+     or has_table_privilege('authenticated','public.trx_order_rate_limits','SELECT')
+     or has_table_privilege('authenticated','public.trx_order_rate_limits','INSERT')
+     or has_table_privilege('authenticated','public.trx_order_rate_limits','UPDATE')
+     or has_table_privilege('authenticated','public.trx_order_rate_limits','DELETE') then
+    raise exception 'anon/authenticated must not access rate-limit storage.';
+  end if;
+  if not has_table_privilege('service_role','public.trx_order_rate_limits','SELECT')
+     or not has_table_privilege('service_role','public.trx_order_rate_limits','INSERT')
+     or not has_table_privilege('service_role','public.trx_order_rate_limits','UPDATE')
+     or not has_table_privilege('service_role','public.trx_order_rate_limits','DELETE') then
+    raise exception 'service_role must retain rate-limit storage privileges.';
+  end if;
+  if has_function_privilege('anon',v_function_oid,'EXECUTE')
+     or has_function_privilege('authenticated',v_function_oid,'EXECUTE') then
+    raise exception 'anon/authenticated must not execute the rate-limit RPC.';
+  end if;
+  if not has_function_privilege('service_role',v_function_oid,'EXECUTE') then
+    raise exception 'service_role must execute the rate-limit RPC.';
+  end if;
+  if (select prosecdef from pg_proc where oid=v_function_oid) then
+    raise exception 'Rate-limit RPC must remain SECURITY INVOKER.';
+  end if;
+end
+$rate_privilege_test$;
 
 -- Rate-limit tests run inside the same rollback-only transaction.
 do $rate_test$
