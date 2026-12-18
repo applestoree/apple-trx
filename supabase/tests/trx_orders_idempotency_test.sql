@@ -141,3 +141,28 @@ begin
 end
 $test$;
 rollback;
+
+-- Rate-limit tests run inside the existing rollback-only transaction.
+do $rate_test$
+declare
+  v_result jsonb;
+  i integer;
+begin
+  for i in 1..5 loop
+    v_result := public.trx_consume_order_rate_limit(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    );
+    if (v_result->>'allowed')::boolean is not true then
+      raise exception 'Session limit blocked before the fifth request.';
+    end if;
+  end loop;
+  v_result := public.trx_consume_order_rate_limit(
+    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+  );
+  if (v_result->>'allowed')::boolean is not false then
+    raise exception 'Session rate limit did not block the sixth request.';
+  end if;
+end
+$rate_test$;
