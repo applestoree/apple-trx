@@ -164,5 +164,22 @@ begin
   if (v_result->>'allowed')::boolean is not false then
     raise exception 'Session rate limit did not block the sixth request.';
   end if;
+
+  for i in 1..14 loop
+    v_result := public.trx_consume_order_rate_limit(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      lpad(to_hex(i),64,'0')
+    );
+    if (v_result->>'allowed')::boolean is not true then
+      raise exception 'IP limit blocked before the twentieth request.';
+    end if;
+  end loop;
+  v_result := public.trx_consume_order_rate_limit(
+    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    repeat('c',64)
+  );
+  if (v_result->>'allowed')::boolean is not false then
+    raise exception 'IP rate limit did not block the twenty-first request.';
+  end if;
 end
 $rate_test$;
