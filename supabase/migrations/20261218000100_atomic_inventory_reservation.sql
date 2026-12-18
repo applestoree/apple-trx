@@ -246,6 +246,8 @@ as $function$
 declare
   v_item record;
 begin
+  new.updated_at := now();
+
   if old.status in ('cancelled', 'completed') and new.status <> old.status then
     raise exception using errcode = 'P0001', message = 'FINAL_ORDER_STATUS_IS_TERMINAL';
   end if;
