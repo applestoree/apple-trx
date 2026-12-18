@@ -338,3 +338,80 @@ The test harness was temporary and is not intended to become a permanent product
 | INT-03 isolated restore drill | BLOCKED — requires a verified database dump, Storage object export, and isolated restore runtime |
 
 **Overall remains NOT READY FOR FINAL ACCEPTANCE.** INT-03 remains the outstanding acceptance blocker. No merge, deployment, production database write, order creation, production restore, paid Supabase branch/project creation, or production configuration change was performed.
+
+
+## 12. INT-03 backup acquisition — current inventory and remaining export gate
+
+### 12.1 Organization and platform backup availability
+
+The current organization metadata was rechecked:
+- Organization: \`applestore malaysia\`
+- Plan: \`free\` (\`tier_free\`)
+- Project: \`apple-trx\`, PostgreSQL \`17.12.0.002\`, region \`ap-southeast-2\`, status \`ACTIVE_HEALTHY\`.
+
+Supabase's current Database Backups documentation states that automatic daily backups are provided for Pro, Team, and Enterprise projects. Free-tier projects are advised to create regular logical exports with the Supabase CLI and keep off-site copies.
+
+No downloadable managed backup inventory, backup artifact, or restore-point timestamp was exposed by the connected project tools. No automatic daily backup or recovery window is claimed.
+
+Official references:
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/reference/cli/supabase-db-dump
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+
+### 12.2 Live database inventory captured read-only
+
+The connected read-only database tools returned the following inventory:
+
+| Inventory | Observed |
+|---|---:|
+| PostgreSQL major version | 17 |
+| Database migrations | 28 |
+| Installed extensions | 7 |
+| Tables across inspected schemas | 66 |
+| Tables in \`public\` | 13 |
+| Active Edge Functions | 8 |
+
+The 7 installed extensions were \`pg_cron\`, \`pgcrypto\`, \`uuid-ossp\`, \`supabase_vault\`, \`pg_net\`, \`pg_stat_statements\`, and \`plpgsql\`.
+
+This is a metadata inventory, not a database backup. Estimated table row statistics are not used as restore acceptance counts.
+
+### 12.3 Storage inventory captured read-only
+
+A read-only query of \`storage.buckets\` and \`storage.objects\` returned:
+
+| Bucket | Visibility | Objects | Recorded bytes |
+|---|---|---:|---:|
+| \`images\` | public | 1 | 192,072 |
+| \`whatsapp-media\` | private | 3 | 301,975 |
+| **Total** | 2 buckets | **4** | **494,047** |
+
+Bucket configuration and object metadata are stored in the database, but object bytes are stored separately. The available connected Supabase tools do not expose a bulk object download/export operation. No object bytes were downloaded and no content checksum was calculated.
+
+Official reference: https://supabase.com/docs/guides/storage/management/download-objects
+
+### 12.4 Manual export constraints
+
+The current Supabase CLI reference states that \`supabase db dump\` runs \`pg_dump\` with Supabase-specific exclusions, including managed schemas such as \`auth\`, \`storage\`, and extension-created schemas. The default dump also omits data and custom roles unless the corresponding flags are supplied.
+
+The documented export sequence for the application database is:
+
+\`\`\`bash
+supabase db dump --db-url "$DATABASE_URL" -f roles.sql --role-only
+supabase db dump --db-url "$DATABASE_URL" -f schema.sql
+supabase db dump --db-url "$DATABASE_URL" -f data.sql --use-copy --data-only
+\`\`\`
+
+This export alone must not be represented as a complete backup of the managed Supabase project. Managed schemas, Storage object bytes, project settings, Edge Function configuration/source, and secrets require separate recovery handling. Do not use a raw unfiltered dump as a substitute for the Supabase CLI without reviewing the managed-schema and privilege implications.
+
+### 12.5 Current blocker and safe continuation path
+
+The connected session does not expose the database password/connection credential, a backup-download operation, a Storage bulk-download operation, or a local PostgreSQL/Docker runtime. The GitHub Actions runner is available for CI and isolated PostgreSQL tests, but production database exports must not be routed into public repository commits or public workflow artifacts.
+
+Required secure inputs to continue:
+1. A verified database export package created outside the public repository, including roles, schema, data, export timestamp, and SHA-256 manifest.
+2. A separate Storage export containing all 4 object bytes plus bucket/object metadata and per-object checksums.
+3. A recovery manifest describing any managed-schema exclusions, extensions, Edge Function source/configuration, and secret re-provisioning requirements. Secret values must not be committed to Git or uploaded in plaintext.
+
+Once the artifacts are supplied through a secure channel, they can be checksum-verified and restored into an isolated PostgreSQL 17 target using an ephemeral GitHub Actions runner or another local isolated runtime. The production project will not be used as a restore target.
+
+**INT-03 disposition: PARTIAL INVENTORY COMPLETE / BACKUP EXPORT BLOCKED.** No database dump, Storage object export, isolated restore, or production change has been performed.
