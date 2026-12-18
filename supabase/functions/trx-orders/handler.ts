@@ -26,7 +26,7 @@ type AdminClient = {
   from: (table: string) => any;
 };
 type HandlerDependencies = {
-  getAdminClient?: () => AdminClient;
+  getAdminClient?: () => unknown;
   getServerSecret?: () => string;
 };
 
@@ -215,7 +215,7 @@ async function createOrder(req: Request, getAdmin: () => AdminClient, getSecret:
 }
 
 export function createTrxOrdersHandler(dependencies: HandlerDependencies = {}) {
-  const getAdmin = dependencies.getAdminClient ?? getAdminClient;
+  const getAdmin = (dependencies.getAdminClient ?? getAdminClient) as () => AdminClient;
   const getSecret = dependencies.getServerSecret ?? getServerSecret;
 
   return async (req: Request): Promise<Response> => {
