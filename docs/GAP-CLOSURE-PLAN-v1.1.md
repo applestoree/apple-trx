@@ -1,3 +1,5 @@
+> **Superseded:** This document is retained as the v1.1 history. The corrected baseline, access-control findings, three-migration forward sequence, and rollout dependencies are defined in [GAP Closure Plan v1.2](./GAP-CLOSURE-PLAN-v1.2.md).
+
 # GAP Closure Plan v1.1 — Supabase Live Reconciliation
 
 **Status:** Implementation in PR #3 (not merged)  
