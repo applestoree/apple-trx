@@ -15,6 +15,7 @@ declare
   v_product_id text := 'trx-inventory-reservation-test';
   v_second_product_id text := 'trx-inventory-reservation-test-b';
   v_unknown_product_id text := 'trx-inventory-unconfigured-test';
+  v_seeded_product_id text := 'trx-inventory-feed-seed-test';
 begin
   insert into public.trx_products (
     id, item_group_id, title, brand, product_type, price, sale_price, image_link
@@ -34,6 +35,24 @@ begin
 
   insert into public.trx_inventory (variant_id, stock_on_hand, reserved_quantity)
   values (v_second_product_id, 1, 0);
+
+  insert into public.trx_products (
+    id, item_group_id, title, brand, product_type, price, image_link, quantity_to_sell_on_facebook
+  ) values (
+    v_seeded_product_id, 'trx-inventory-group-test', 'Inventory Feed Seed Test',
+    'Apple', 'test', '100.00', 'https://example.invalid/test-d.png', 7
+  );
+
+  update public.trx_products
+     set quantity_to_sell_on_facebook = 99
+   where id = v_seeded_product_id;
+
+  select stock_on_hand into v_stock
+  from public.trx_inventory where variant_id = v_seeded_product_id;
+
+  if v_stock <> 7 then
+    raise exception 'Catalog refresh overwrote ledger stock; expected 7, received %.', v_stock;
+  end if;
 
   v_order := public.trx_create_order(
     jsonb_build_object(
