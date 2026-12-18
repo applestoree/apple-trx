@@ -1,0 +1,1252 @@
+{
+  "metadata": {
+    "name": "TRX Apps Design System",
+    "description": "Design system untuk aplikasi web",
+    "status": "stable-draft",
+    "language": "id-ID",
+    "schemaVersion": "1.0.0",
+    "version": "1.0.0",
+    "owner": "TRX Apps",
+    "lastUpdated": "2026-12-18"
+  },
+  "framework": {
+    "name": "React",
+    "type": "frontend-framework",
+    "componentModel": "functional-components",
+    "styling": "CSS-compatible",
+    "implementation": {
+      "layoutComponent": "AppLayout",
+      "navigationComponents": [
+        "BottomNav",
+        "BottomAction"
+      ],
+      "stateDrivenRendering": true,
+      "pageTypes": [
+        "mainPage",
+        "standalonePage"
+      ]
+    },
+    "version": "React 18+"
+  },
+  "foundations": {
+    "description": "Fondasi desain modern dan profesional",
+    "visualStyle": "modern-professional",
+    "density": "compact"
+  },
+  "tokens": {
+    "description": "Design tokens terpusat",
+    "namingConvention": "semantic",
+    "categories": [
+      "color",
+      "typography",
+      "spacing",
+      "layout",
+      "border",
+      "shadow",
+      "motion"
+    ]
+  },
+  "themes": {
+    "description": "Dukungan light dan dark theme",
+    "supported": [
+      "light",
+      "dark"
+    ],
+    "default": "light",
+    "switching": "user-or-system-preference"
+  },
+  "typography": {
+    "description": "Skala tipografi semantic untuk interface web responsive",
+    "fontStrategy": "system-font-stack",
+    "fontFamily": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "scale": {
+      "xs": {
+        "fontSize": "12px",
+        "lineHeight": "16px",
+        "fontWeight": 400
+      },
+      "sm": {
+        "fontSize": "14px",
+        "lineHeight": "20px",
+        "fontWeight": 400
+      },
+      "md": {
+        "fontSize": "16px",
+        "lineHeight": "24px",
+        "fontWeight": 400
+      },
+      "lg": {
+        "fontSize": "18px",
+        "lineHeight": "28px",
+        "fontWeight": 600
+      },
+      "xl": {
+        "fontSize": "24px",
+        "lineHeight": "32px",
+        "fontWeight": 700
+      },
+      "display": {
+        "fontSize": "32px",
+        "lineHeight": "40px",
+        "fontWeight": 700
+      }
+    },
+    "usage": {
+      "body": "md",
+      "caption": "xs",
+      "label": "sm",
+      "heading": "lg",
+      "title": "xl",
+      "display": "display"
+    }
+  },
+  "colors": {
+    "description": "Palet semantic untuk light dan dark theme",
+    "strategy": "semantic-tokens",
+    "semanticRoles": [
+      "primary",
+      "secondary",
+      "surface",
+      "background",
+      "text",
+      "mutedText",
+      "border",
+      "focus",
+      "success",
+      "warning",
+      "danger"
+    ],
+    "themes": {
+      "light": {
+        "primary": "#2563EB",
+        "secondary": "#64748B",
+        "surface": "#FFFFFF",
+        "background": "#F8FAFC",
+        "text": "#0F172A",
+        "mutedText": "#475569",
+        "border": "#CBD5E1",
+        "focus": "#2563EB",
+        "success": "#15803D",
+        "warning": "#A16207",
+        "danger": "#B91C1C"
+      },
+      "dark": {
+        "primary": "#60A5FA",
+        "secondary": "#94A3B8",
+        "surface": "#1E293B",
+        "background": "#0F172A",
+        "text": "#F8FAFC",
+        "mutedText": "#CBD5E1",
+        "border": "#475569",
+        "focus": "#60A5FA",
+        "success": "#4ADE80",
+        "warning": "#FACC15",
+        "danger": "#F87171"
+      }
+    },
+    "contrastRequirement": "WCAG 2.2 AA; verify text and interactive state combinations with automated contrast tests"
+  },
+  "spacing": {
+    "description": "Sistem spacing berbasis kelipatan 4",
+    "baseUnit": 4,
+    "scale": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64
+    ]
+  },
+  "layout": {
+    "description": "Grid, container, dan struktur AppLayout untuk aplikasi web responsive",
+    "container": "constrained",
+    "grid": "12-column-desktop-adaptive",
+    "contentDensity": "compact",
+    "appLayout": {
+      "display": "flex",
+      "flexDirection": "column",
+      "position": "relative",
+      "width": "100%",
+      "maxWidth": "500px",
+      "minWidth": "0",
+      "marginInline": "auto",
+      "height": "100vh",
+      "overflow": "hidden",
+      "required": true,
+      "regions": [
+        "header",
+        "mainContent",
+        "bottomRegion"
+      ],
+      "pageType": {
+        "mainPage": "BottomNav",
+        "standalonePage": "BottomAction"
+      }
+    },
+    "header": {
+      "height": "56px",
+      "position": "static",
+      "sticky": false,
+      "paddingInline": "16px",
+      "alignment": "logo-left-controls-right"
+    },
+    "mainContent": {
+      "flex": "1 1 auto",
+      "minHeight": "0",
+      "padding": "16px",
+      "overflowX": "hidden",
+      "overflowY": "auto",
+      "sectionGap": "16px",
+      "alignment": "flex-start",
+      "minPageHeight": "100%",
+      "loadingState": "skeleton",
+      "emptyState": "page-specific",
+      "errorState": "centered",
+      "paddingBottom": "bottomRegionHeight + 16px"
+    },
+    "bottomRegion": {
+      "display": "flex",
+      "height": "auto",
+      "minHeight": "56px",
+      "position": "static",
+      "safeArea": true,
+      "heightMode": "content-plus-safe-area",
+      "boxSizing": "border-box",
+      "themeAware": true,
+      "hiddenWhenOverlayOpen": true,
+      "visibility": {
+        "default": "visible",
+        "whenOverlayOpen": "hidden"
+      },
+      "exclusiveRendering": true,
+      "rule": "BottomNav XOR BottomAction"
+    }
+  },
+  "breakpoints": {
+    "description": "Responsive settings untuk web responsive",
+    "strategy": "content-driven",
+    "values": {
+      "mobile": "0px",
+      "tablet": "768px",
+      "desktop": "1024px",
+      "wide": "1440px"
+    }
+  },
+  "borders": {
+    "description": "Border dengan radius kecil",
+    "radiusStyle": "small",
+    "radius": {
+      "none": 0,
+      "sm": 4,
+      "md": 6,
+      "lg": 8,
+      "xl": 12,
+      "full": 9999
+    },
+    "borderWidth": {
+      "thin": "1px",
+      "medium": "2px"
+    }
+  },
+  "shadows": {
+    "description": "Shadow minimal dan tokenized",
+    "levels": {
+      "none": "none",
+      "sm": "0 1px 2px rgb(15 23 42 / 0.08)",
+      "md": "0 4px 12px rgb(15 23 42 / 0.12)"
+    }
+  },
+  "icons": {
+    "description": "Icon outline dengan ukuran dan stroke konsisten",
+    "style": "outline",
+    "library": "lucide-react",
+    "version": "^0.468.0",
+    "sizes": {
+      "sm": "16px",
+      "md": "20px",
+      "lg": "24px"
+    },
+    "strokeWidth": 2,
+    "usage": "Gunakan aria-hidden untuk icon dekoratif dan aria-label untuk kontrol icon-only."
+  },
+  "assets": {
+    "description": "Logo dan ilustrasi untuk brand TRX Apps",
+    "logo": "https://jhpbtooefyzdndstlzva.supabase.co/storage/v1/object/public/apple/logo.png",
+    "illustrations": "optional-external-assets",
+    "logoAlt": "TRX Apps",
+    "logoUsage": "App logo untuk header, favicon, dan brand touchpoint; gunakan alt text yang bermakna pada konteks non-dekoratif."
+  },
+  "components": {
+    "description": "Komponen UI dasar dan lanjutan",
+    "scope": "all-core-and-advanced-components",
+    "required": [
+      "button",
+      "input",
+      "form",
+      "card",
+      "modal",
+      "dropdown",
+      "toast",
+      "table",
+      "navigation",
+      "tabs"
+    ],
+    "states": [
+      "default",
+      "hover",
+      "focus",
+      "active",
+      "disabled",
+      "loading",
+      "error"
+    ],
+    "contract": "Each component must document props, semantic HTML, keyboard behavior, visual states, and responsive behavior.",
+    "stateDefinitions": {
+      "default": "normal interactive state",
+      "hover": "pointer hover state",
+      "focus": "keyboard or programmatic focus state",
+      "active": "pressed or selected state",
+      "disabled": "not interactive",
+      "loading": "operation in progress",
+      "error": "invalid or failed state"
+    }
+  },
+  "patterns": {
+    "description": "UI patterns untuk aplikasi web",
+    "required": [
+      "form-validation",
+      "data-display",
+      "feedback",
+      "empty-state",
+      "error-state"
+    ]
+  },
+  "pages": {
+    "description": "Kontrak halaman utama aplikasi TRX Store",
+    "sharedRequirements": {
+      "pageType": "mainPage",
+      "layout": "AppLayout",
+      "navigation": "BottomNav",
+      "responsive": true,
+      "states": [
+        "loading",
+        "empty",
+        "error"
+      ],
+      "accessibility": [
+        "semantic-landmarks",
+        "keyboard-navigation",
+        "aria-labels",
+        "visible-focus-state"
+      ]
+    },
+    "items": [
+      {
+        "id": "home",
+        "name": "Home",
+        "route": "/",
+        "purpose": "Menampilkan ringkasan toko dan membantu pengguna menemukan produk dengan cepat.",
+        "navigation": {
+          "label": "Beranda",
+          "icon": "home",
+          "order": 1
+        },
+        "regions": [
+          "header",
+          "search",
+          "featuredCategories",
+          "featuredProducts",
+          "promotionalContent",
+          "cartShortcut"
+        ],
+        "requiredComponents": [
+          "AppHeader",
+          "SearchInput",
+          "CategoryList",
+          "ProductCard",
+          "SectionHeader",
+          "BottomNav"
+        ],
+        "primaryActions": [
+          "search-product",
+          "filter-by-category",
+          "open-product-detail",
+          "add-product-to-cart",
+          "open-shop"
+        ],
+        "dataRequirements": [
+          "featuredProducts",
+          "categories",
+          "promotions"
+        ],
+        "productSource": {
+          "type": "supabase-edge-function",
+          "url": "https://jhpbtooefyzdndstlzva.supabase.co/functions/v1/trx-products",
+          "authentication": "none",
+          "method": "GET",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "responseShape": {
+            "success": "boolean",
+            "count": "number",
+            "data": "Product[]"
+          },
+          "fieldMapping": {
+            "id": "id",
+            "groupId": "item_group_id",
+            "name": "title",
+            "description": "description",
+            "brand": "brand",
+            "category": "product_type",
+            "price": "price",
+            "salePrice": "sale_price",
+            "availability": "availability",
+            "image": "image_link",
+            "gallery": "additional_image_link",
+            "color": "color",
+            "size": "size"
+          },
+          "variantModel": "group-by-item_group_id",
+          "fallback": "cached-or-demo-products"
+        },
+        "emptyState": {
+          "when": "no-featured-content",
+          "message": "Belum ada rekomendasi untuk ditampilkan.",
+          "action": "open-shop"
+        },
+        "errorState": {
+          "message": "Konten Home gagal dimuat.",
+          "retryAction": "retry-load-home"
+        }
+      },
+      {
+        "id": "shop",
+        "name": "Shop",
+        "route": "/shop",
+        "purpose": "Menjelajah, mencari, memfilter, dan menambahkan produk ke keranjang.",
+        "navigation": {
+          "label": "Shop",
+          "icon": "search",
+          "order": 2
+        },
+        "regions": [
+          "header",
+          "search",
+          "filterBar",
+          "sortControl",
+          "productGrid",
+          "paginationOrLoadMore",
+          "cartShortcut"
+        ],
+        "requiredComponents": [
+          "AppHeader",
+          "SearchInput",
+          "FilterControl",
+          "ProductGrid",
+          "ProductCard",
+          "BottomNav"
+        ],
+        "primaryActions": [
+          "search-product",
+          "filter-product",
+          "sort-product",
+          "open-product-detail",
+          "add-product-to-cart"
+        ],
+        "dataRequirements": [
+          "products",
+          "categories",
+          "productAvailability"
+        ],
+        "productSource": {
+          "type": "supabase-edge-function",
+          "url": "https://jhpbtooefyzdndstlzva.supabase.co/functions/v1/trx-products",
+          "authentication": "none",
+          "method": "GET",
+          "headers": {
+            "Accept": "application/json"
+          },
+          "responseShape": {
+            "success": "boolean",
+            "count": "number",
+            "data": "Product[]"
+          },
+          "fieldMapping": {
+            "id": "id",
+            "groupId": "item_group_id",
+            "name": "title",
+            "description": "description",
+            "brand": "brand",
+            "category": "product_type",
+            "price": "price",
+            "salePrice": "sale_price",
+            "availability": "availability",
+            "image": "image_link",
+            "gallery": "additional_image_link",
+            "color": "color",
+            "size": "size"
+          },
+          "variantModel": "group-by-item_group_id",
+          "fallback": "cached-or-demo-products"
+        },
+        "queryState": [
+          "search",
+          "category",
+          "sort",
+          "page"
+        ],
+        "emptyState": {
+          "when": "no-products-match",
+          "message": "Produk tidak ditemukan.",
+          "action": "clear-filters"
+        },
+        "errorState": {
+          "message": "Produk gagal dimuat.",
+          "retryAction": "retry-load-products"
+        }
+      },
+      {
+        "id": "profile",
+        "name": "Profile",
+        "route": "/profile",
+        "purpose": "Mengelola identitas pengguna, alamat pengiriman, pesanan, dan preferensi akun.",
+        "navigation": {
+          "label": "Profil",
+          "icon": "user",
+          "order": 3
+        },
+        "regions": [
+          "profileSummary",
+          "accountMenu",
+          "orderSummary",
+          "addressBook",
+          "settings"
+        ],
+        "requiredComponents": [
+          "ProfileHeader",
+          "MenuList",
+          "OrderSummary",
+          "ThemeSwitcher",
+          "BottomNav"
+        ],
+        "primaryActions": [
+          "sign-in-or-register",
+          "edit-profile",
+          "manage-address",
+          "view-orders",
+          "change-theme",
+          "sign-out"
+        ],
+        "authentication": {
+          "guestView": "sign-in-or-register",
+          "authenticatedView": "account-dashboard"
+        },
+        "emptyState": {
+          "when": "guest-user",
+          "message": "Masuk untuk mengelola profil dan pesananmu.",
+          "action": "sign-in-or-register"
+        },
+        "errorState": {
+          "message": "Data profil gagal dimuat.",
+          "retryAction": "retry-load-profile"
+        }
+      }
+    ],
+    "routingRules": [
+      "Home, Shop, dan Profile adalah mainPage dan menggunakan BottomNav.",
+      "Navigasi aktif harus ditentukan dari route/page state dan memiliki aria-current=page.",
+      "Cart tetap menjadi standalonePage dengan BottomAction dan tidak menjadi item BottomNav utama.",
+      "Navigasi ke halaman lain harus mempertahankan query state Shop jika pengguna kembali dari detail produk."
+    ]
+  },
+  "productVariants": {
+    "description": "Model varian produk berdasarkan item_group_id dari Edge Function",
+    "groupingKey": "item_group_id",
+    "productFamily": "Satu item_group_id direpresentasikan sebagai satu product family pada UI.",
+    "variantAxes": {
+      "color": {
+        "source": "color",
+        "required": false,
+        "display": "swatch-or-label",
+        "assets": {
+          "primary": "image_link",
+          "gallery": "additional_image_link"
+        }
+      },
+      "size": {
+        "source": "size",
+        "required": false,
+        "display": "option-label",
+        "pricing": {
+          "price": "price",
+          "salePrice": "sale_price"
+        }
+      }
+    },
+    "variantRecord": {
+      "id": "id",
+      "groupId": "item_group_id",
+      "color": "color",
+      "size": "size",
+      "price": "price",
+      "salePrice": "sale_price",
+      "image": "image_link",
+      "gallery": "additional_image_link",
+      "availability": "availability"
+    },
+    "rules": [
+      "Kelompokkan semua record dengan item_group_id yang sama.",
+      "Jangan menampilkan setiap record sebagai product card terpisah jika item_group_id sama.",
+      "Product card menampilkan satu harga aktif dan gambar representatif dari product family.",
+      "Pilihan color mengubah image_link dan additional_image_link ke warna terpilih.",
+      "Pilihan size mengubah price dan sale_price ke kombinasi variant terpilih.",
+      "Jika color atau size null, jangan tampilkan selector untuk axis tersebut.",
+      "Kombinasi color-size yang tidak tersedia harus disabled dan tidak dapat ditambahkan ke cart.",
+      "Cart menyimpan variant id, bukan hanya item_group_id.",
+      "Harga aktif adalah sale_price jika tersedia; jika null gunakan price.",
+      "Harga, stok, dan ketersediaan harus divalidasi ulang oleh server saat add-to-cart dan checkout."
+    ],
+    "derivedViewModel": {
+      "productId": "representative variant id",
+      "groupId": "item_group_id",
+      "colors": "unique non-null color values",
+      "sizes": "unique non-null size values",
+      "variants": "all records in group",
+      "selectedVariant": "variant matching selected color and size"
+    }
+  },
+  "standalonePages": {
+    "description": "Halaman transaksional yang membutuhkan fokus penuh dan BottomAction",
+    "sharedRequirements": {
+      "pageType": "standalonePage",
+      "layout": "AppLayout",
+      "navigation": "BottomAction",
+      "showBackNavigation": true,
+      "preserveUnsavedChanges": true,
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "submitting",
+        "success"
+      ],
+      "accessibility": [
+        "semantic-landmarks",
+        "focus-management",
+        "keyboard-navigation",
+        "aria-live-feedback"
+      ]
+    },
+    "items": [
+      {
+        "id": "product-detail",
+        "name": "Detail Produk",
+        "route": "/shop/product/:productId",
+        "purpose": "Memberikan informasi lengkap agar pengguna dapat mengevaluasi dan membeli produk.",
+        "regions": [
+          "backHeader",
+          "imageGallery",
+          "productSummary",
+          "priceAndPromotion",
+          "variantSelector",
+          "description",
+          "specifications",
+          "shippingInfo",
+          "sellerInfo",
+          "reviews",
+          "relatedProducts"
+        ],
+        "requiredComponents": [
+          "BackHeader",
+          "ImageGallery",
+          "ProductInfo",
+          "PriceDisplay",
+          "VariantSelector",
+          "Accordion",
+          "ShippingSummary",
+          "RatingSummary",
+          "ProductCard",
+          "BottomAction"
+        ],
+        "primaryActions": [
+          "select-variant",
+          "select-quantity",
+          "add-to-cart",
+          "buy-now",
+          "share-product",
+          "save-product"
+        ],
+        "dataRequirements": [
+          "product",
+          "variants",
+          "inventory",
+          "shippingOptions",
+          "reviews",
+          "relatedProducts"
+        ],
+        "variantSelection": {
+          "groupBy": "item_group_id",
+          "axes": [
+            "color",
+            "size"
+          ],
+          "color": {
+            "value": "color",
+            "image": "image_link",
+            "gallery": "additional_image_link"
+          },
+          "size": {
+            "value": "size",
+            "price": "price",
+            "salePrice": "sale_price"
+          },
+          "combinationRule": "selected-color-and-size-must-map-to-an-available-variant",
+          "cartPayload": [
+            "variantId",
+            "itemGroupId",
+            "quantity",
+            "selectedColor",
+            "selectedSize",
+            "unitPrice"
+          ]
+        },
+        "validation": [
+          "variant-required-when-applicable",
+          "color-size-combination-must-exist",
+          "quantity-minimum-1",
+          "quantity-cannot-exceed-stock"
+        ],
+        "bottomAction": {
+          "layout": "secondary-left-primary-right",
+          "secondary": "Tambah ke keranjang",
+          "primary": "Beli sekarang",
+          "sticky": true
+        },
+        "emptyState": {
+          "when": "product-not-found",
+          "message": "Produk tidak ditemukan.",
+          "action": "back-to-shop"
+        },
+        "errorState": {
+          "message": "Detail produk gagal dimuat.",
+          "retryAction": "retry-load-product"
+        }
+      },
+      {
+        "id": "cart",
+        "name": "Keranjang",
+        "route": "/cart",
+        "purpose": "Meninjau produk, mengubah kuantitas, dan menyiapkan pesanan.",
+        "regions": [
+          "backHeader",
+          "cartItems",
+          "voucherInput",
+          "shippingEstimate",
+          "orderSummary",
+          "recommendations"
+        ],
+        "requiredComponents": [
+          "BackHeader",
+          "CartItem",
+          "QuantityControl",
+          "VoucherInput",
+          "PriceBreakdown",
+          "ProductCard",
+          "BottomAction"
+        ],
+        "primaryActions": [
+          "select-cart-item",
+          "change-quantity",
+          "remove-item",
+          "apply-voucher",
+          "continue-shopping",
+          "proceed-to-checkout"
+        ],
+        "dataRequirements": [
+          "cartItems",
+          "inventory",
+          "vouchers",
+          "shippingEstimate"
+        ],
+        "validation": [
+          "cart-must-contain-at-least-one-available-item",
+          "quantity-cannot-exceed-stock"
+        ],
+        "bottomAction": {
+          "layout": "summary-with-primary-right",
+          "primary": "Checkout",
+          "disabledWhen": "no-selected-available-items",
+          "sticky": true
+        },
+        "emptyState": {
+          "when": "cart-is-empty",
+          "message": "Keranjangmu masih kosong.",
+          "action": "open-shop"
+        },
+        "errorState": {
+          "message": "Keranjang gagal dimuat.",
+          "retryAction": "retry-load-cart"
+        }
+      },
+      {
+        "id": "checkout",
+        "name": "Checkout",
+        "route": "/checkout",
+        "purpose": "Mengumpulkan alamat, pengiriman, voucher, dan metode pembayaran sebelum membuat pesanan.",
+        "regions": [
+          "stepIndicator",
+          "addressSection",
+          "orderItems",
+          "shippingMethod",
+          "voucherSection",
+          "paymentMethod",
+          "priceBreakdown",
+          "termsConfirmation"
+        ],
+        "requiredComponents": [
+          "CheckoutStepper",
+          "AddressCard",
+          "AddressSelector",
+          "OrderItemList",
+          "ShippingMethodList",
+          "VoucherInput",
+          "PaymentMethodList",
+          "PriceBreakdown",
+          "Checkbox",
+          "BottomAction"
+        ],
+        "primaryActions": [
+          "select-address",
+          "add-address",
+          "select-shipping",
+          "apply-voucher",
+          "select-payment",
+          "submit-order"
+        ],
+        "dataRequirements": [
+          "selectedCartItems",
+          "addresses",
+          "shippingMethods",
+          "paymentMethods",
+          "vouchers",
+          "orderTotal"
+        ],
+        "validation": [
+          "address-required",
+          "shipping-method-required",
+          "payment-method-required",
+          "terms-must-be-accepted",
+          "stock-must-be-revalidated-before-submit"
+        ],
+        "security": [
+          "never-trust-client-total",
+          "recalculate-total-on-server",
+          "prevent-duplicate-submit",
+          "do-not-store-payment-secrets"
+        ],
+        "bottomAction": {
+          "layout": "summary-with-primary-right",
+          "primary": "Buat pesanan",
+          "loading": "disable-and-show-indicator",
+          "sticky": true
+        },
+        "emptyState": {
+          "when": "no-checkout-items",
+          "message": "Tidak ada produk untuk diproses.",
+          "action": "open-cart"
+        },
+        "errorState": {
+          "message": "Checkout gagal dimuat.",
+          "retryAction": "retry-load-checkout"
+        }
+      },
+      {
+        "id": "payment",
+        "name": "Pembayaran",
+        "route": "/checkout/payment/:orderId",
+        "purpose": "Menyelesaikan pembayaran dan menampilkan instruksi pembayaran yang aman.",
+        "regions": [
+          "orderSummary",
+          "paymentMethod",
+          "paymentInstruction",
+          "countdown",
+          "supportLink"
+        ],
+        "requiredComponents": [
+          "OrderSummary",
+          "PaymentMethodCard",
+          "PaymentInstruction",
+          "CountdownTimer",
+          "Alert",
+          "BottomAction"
+        ],
+        "primaryActions": [
+          "change-payment-method",
+          "copy-payment-reference",
+          "open-payment-provider",
+          "check-payment-status",
+          "cancel-payment"
+        ],
+        "dataRequirements": [
+          "order",
+          "paymentSession",
+          "paymentInstructions"
+        ],
+        "security": [
+          "payment-status-must-be-verified-server-side",
+          "never-display-sensitive-payment-data",
+          "expire-payment-session-after-timeout"
+        ],
+        "bottomAction": {
+          "layout": "secondary-left-primary-right",
+          "secondary": "Ganti metode",
+          "primary": "Bayar sekarang",
+          "sticky": true
+        },
+        "emptyState": {
+          "when": "payment-session-expired",
+          "message": "Sesi pembayaran telah berakhir.",
+          "action": "create-new-payment-session"
+        },
+        "errorState": {
+          "message": "Pembayaran gagal diproses.",
+          "retryAction": "retry-payment-status"
+        }
+      },
+      {
+        "id": "order-success",
+        "name": "Pesanan Berhasil",
+        "route": "/orders/:orderId/success",
+        "purpose": "Mengonfirmasi pesanan berhasil dan memberi akses ke detail serta pelacakan pesanan.",
+        "regions": [
+          "successMessage",
+          "orderReference",
+          "orderSummary",
+          "deliveryEstimate",
+          "nextActions",
+          "recommendations"
+        ],
+        "requiredComponents": [
+          "SuccessState",
+          "OrderSummary",
+          "DeliveryEstimate",
+          "ProductCard",
+          "BottomAction"
+        ],
+        "primaryActions": [
+          "view-order",
+          "track-order",
+          "continue-shopping",
+          "contact-support"
+        ],
+        "dataRequirements": [
+          "order",
+          "paymentStatus",
+          "deliveryEstimate"
+        ],
+        "bottomAction": {
+          "layout": "secondary-left-primary-right",
+          "secondary": "Belanja lagi",
+          "primary": "Lihat pesanan",
+          "sticky": true
+        },
+        "errorState": {
+          "message": "Konfirmasi pesanan belum tersedia.",
+          "retryAction": "retry-load-order"
+        }
+      },
+      {
+        "id": "order-detail",
+        "name": "Detail Pesanan",
+        "route": "/orders/:orderId",
+        "purpose": "Menampilkan status, item, pembayaran, pengiriman, dan tindakan untuk pesanan.",
+        "regions": [
+          "orderStatusTimeline",
+          "deliveryAddress",
+          "orderItems",
+          "paymentSummary",
+          "shippingSummary",
+          "supportSection"
+        ],
+        "requiredComponents": [
+          "OrderStatusTimeline",
+          "AddressCard",
+          "OrderItemList",
+          "PriceBreakdown",
+          "ShipmentTracker",
+          "BottomAction"
+        ],
+        "primaryActions": [
+          "track-shipment",
+          "confirm-received",
+          "cancel-order",
+          "buy-again",
+          "request-refund",
+          "contact-support"
+        ],
+        "dataRequirements": [
+          "order",
+          "shipment",
+          "payment",
+          "refundEligibility"
+        ],
+        "bottomAction": {
+          "layout": "contextual",
+          "actionsByStatus": {
+            "pending-payment": [
+              "Bayar sekarang"
+            ],
+            "shipped": [
+              "Lacak pesanan"
+            ],
+            "delivered": [
+              "Pesanan diterima",
+              "Beli lagi"
+            ],
+            "cancelled": [
+              "Belanja lagi"
+            ]
+          },
+          "sticky": true
+        },
+        "errorState": {
+          "message": "Detail pesanan gagal dimuat.",
+          "retryAction": "retry-load-order"
+        }
+      },
+      {
+        "id": "address-management",
+        "name": "Kelola Alamat",
+        "route": "/profile/addresses",
+        "purpose": "Melihat, menambah, mengubah, dan menghapus alamat pengiriman.",
+        "regions": [
+          "backHeader",
+          "addressList",
+          "defaultAddressControl"
+        ],
+        "requiredComponents": [
+          "BackHeader",
+          "AddressCard",
+          "AddressForm",
+          "ConfirmDialog",
+          "BottomAction"
+        ],
+        "primaryActions": [
+          "add-address",
+          "edit-address",
+          "delete-address",
+          "set-default-address"
+        ],
+        "validation": [
+          "recipient-required",
+          "phone-required-and-valid",
+          "complete-address-required",
+          "postal-code-required"
+        ],
+        "bottomAction": {
+          "layout": "primary-full-width",
+          "primary": "Tambah alamat",
+          "sticky": true
+        },
+        "emptyState": {
+          "when": "no-addresses",
+          "message": "Belum ada alamat tersimpan.",
+          "action": "add-address"
+        },
+        "errorState": {
+          "message": "Alamat gagal dimuat.",
+          "retryAction": "retry-load-addresses"
+        }
+      }
+    ],
+    "workflow": [
+      "Product Detail -> Cart -> Checkout -> Payment -> Order Success -> Order Detail",
+      "User dapat kembali ke langkah sebelumnya tanpa kehilangan input yang valid.",
+      "Perubahan harga, stok, ongkos kirim, dan voucher harus divalidasi ulang di server sebelum order dibuat.",
+      "Setiap aksi transaksi harus idempotent untuk mencegah pesanan atau pembayaran ganda."
+    ]
+  },
+  "navigation": {
+    "description": "Bottom navigation untuk mainPage",
+    "pattern": "bottom-navigation",
+    "responsiveBehavior": "adapt-to-available-space",
+    "bottomNav": {
+      "height": "56px",
+      "visibleOn": [
+        "mainPage"
+      ],
+      "alwaysVisible": true,
+      "visibilityException": "hidden-when-overlay-open",
+      "maxItems": 5,
+      "iconOnly": true,
+      "display": "flex",
+      "flexDirection": "row",
+      "alignItems": "center",
+      "justifyContent": "stretch",
+      "width": "100%",
+      "paddingInline": "8px",
+      "gap": "4px",
+      "item": {
+        "flex": "1 1 0",
+        "minWidth": "44px",
+        "height": "44px",
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "center",
+        "justifyContent": "center",
+        "boxSizing": "border-box"
+      },
+      "activeState": "icon-and-color",
+      "interaction": "light-page-transition",
+      "hiddenWhenOverlayOpen": true,
+      "accessibility": {
+        "iconOnly": true,
+        "ariaLabelRequired": true,
+        "minimumTouchTarget": "44px"
+      }
+    }
+  },
+  "motion": {
+    "description": "Animation ringan dan cepat",
+    "style": "subtle-fast",
+    "duration": {
+      "fast": "120ms",
+      "normal": "200ms",
+      "slow": "300ms"
+    },
+    "easing": {
+      "standard": "cubic-bezier(0.2,0,0,1)",
+      "emphasized": "cubic-bezier(0.2,0,0,1)"
+    },
+    "reducedMotion": "respect-user-preference"
+  },
+  "accessibility": {
+    "description": "Accessibility dengan target WCAG 2.2 AA",
+    "standard": "WCAG-2.2-AA",
+    "requirements": [
+      "keyboard-navigation",
+      "visible-focus-state",
+      "sufficient-color-contrast",
+      "semantic-html",
+      "screen-reader-labels",
+      "reduced-motion-support"
+    ],
+    "testing": [
+      "axe-core automated checks",
+      "keyboard-only manual checks",
+      "contrast checks",
+      "screen-reader smoke tests"
+    ],
+    "minimumTouchTarget": "44px"
+  },
+  "guidelines": {
+    "description": "Aturan penggunaan komponen, token, dan pola UI",
+    "rules": [
+      "Gunakan semantic token daripada nilai warna langsung.",
+      "Gunakan spacing dari skala kelipatan 4.",
+      "Sediakan state default, hover, focus, active, disabled, loading, dan error.",
+      "Pastikan semua interaksi dapat digunakan dengan keyboard.",
+      "Gunakan empty state dan error state pada alur data.",
+      "Gunakan token semantic melalui CSS custom properties, bukan nilai warna langsung.",
+      "Jangan gunakan icon-only control tanpa accessible name.",
+      "Hormati prefers-reduced-motion dan prefers-color-scheme.",
+      "Validasi input di client untuk feedback dan di server untuk keamanan."
+    ]
+  },
+  "platforms": {
+    "description": "Web responsive",
+    "supported": [
+      "web"
+    ],
+    "responsive": true
+  },
+  "bottomAction": {
+    "description": "Bottom action untuk standalonePage",
+    "visibleOn": [
+      "standalonePage"
+    ],
+    "alwaysVisible": true,
+    "height": "auto",
+    "minHeight": "56px",
+    "padding": "16px",
+    "boxSizing": "border-box",
+    "safeArea": true,
+    "layout": "secondary-left-primary-right",
+    "buttonWidth": "equal",
+    "loading": "disable-primary-show-indicator",
+    "error": "inline-message-and-toast",
+    "success": "toast-then-navigate",
+    "invalidForm": "show-errors-and-scroll-to-first",
+    "minimumButtonTouchTarget": "44px",
+    "unsavedChanges": {
+      "showConfirmation": true,
+      "actions": [
+        "save",
+        "leave"
+      ],
+      "saveFailure": "stay-and-show-error"
+    }
+  },
+  "acceptanceCriteria": {
+    "description": "Kriteria penerimaan design system",
+    "requirements": [
+      "Semua section utama terdokumentasi.",
+      "Semua token dan komponen memiliki aturan penggunaan.",
+      "Komponen memiliki state utama dan contoh penggunaan.",
+      "Design system memenuhi target WCAG 2.2 AA.",
+      "Light dan dark theme dapat digunakan secara konsisten.",
+      "Semua token memiliki nilai konkret atau aturan derivasi yang terdokumentasi.",
+      "Schema version dan framework version ditetapkan.",
+      "Tidak ada placeholder pada bagian wajib.",
+      "Logo aplikasi memiliki URL, alt text, dan usage guidance.",
+      "Kontrak dapat dipakai sebagai sumber pembuatan CSS variables dan React component documentation."
+    ]
+  },
+  "focus": {
+    "outline": "2px solid {color.focus}",
+    "outlineOffset": "2px",
+    "minimumTarget": "44px"
+  },
+  "zIndex": {
+    "base": 0,
+    "sticky": 10,
+    "dropdown": 20,
+    "modal": 30,
+    "toast": 40
+  },
+  "validation": {
+    "json": "Parse dengan JSON.parse sebelum dipublikasikan.",
+    "requiredSections": [
+      "metadata",
+      "framework",
+      "tokens",
+      "themes",
+      "typography",
+      "colors",
+      "spacing",
+      "layout",
+      "components",
+      "accessibility",
+      "acceptanceCriteria"
+    ],
+    "requiredChecks": [
+      "Tidak ada placeholder to-be-defined, to-be-selected, atau to-be-provided pada token dan asset wajib.",
+      "Semua route memiliki states loading, empty, dan error yang relevan.",
+      "Semua komponen interaktif memiliki state default, hover, focus, active, disabled, loading, dan error.",
+      "Semua kontrol memenuhi minimum touch target 44px.",
+      "Semua perubahan schema menaikkan schemaVersion sesuai semantic versioning."
+    ],
+    "implementationOutput": [
+      "CSS custom properties untuk colors, spacing, typography, borders, shadows, motion, dan zIndex.",
+      "React component documentation dan usage examples.",
+      "Automated JSON, accessibility, and contrast validation in CI."
+    ]
+  }
+}
