@@ -41,6 +41,32 @@ revoke all on table public.trx_order_requests from public, anon, authenticated;
 grant all on table public.trx_inventory to service_role;
 grant all on table public.trx_order_requests to service_role;
 
+create or replace function public.trx_prevent_product_delete_with_reservations()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if exists (
+    select 1
+    from public.trx_inventory as i
+    where i.variant_id = old.id
+      and i.reserved_quantity > 0
+  ) then
+    raise exception using errcode = 'P0001', message = 'PRODUCT_HAS_RESERVED_INVENTORY';
+  end if;
+  return old;
+end;
+$function$;
+
+revoke all on function public.trx_prevent_product_delete_with_reservations() from public, anon, authenticated;
+drop trigger if exists trx_products_prevent_delete_with_reservations on public.trx_products;
+create trigger trx_products_prevent_delete_with_reservations
+before delete on public.trx_products
+for each row
+execute function public.trx_prevent_product_delete_with_reservations();
+
 create or replace function public.trx_create_order(
   p_order jsonb,
   p_items jsonb,
