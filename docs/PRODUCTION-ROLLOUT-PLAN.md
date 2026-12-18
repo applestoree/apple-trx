@@ -1,74 +1,70 @@
 # Production Rollout Plan — Apple TRX Commerce
 
 **Status:** Proposal only — production rollout is not authorized  
-**Repository branch:** `fix/gap-closure-v1.0`  
+**Repository:** `applestoree/apple-trx`  
 **Supabase project:** `kvqukqlyzhokwmkyntad`
 
 ## 1. Preconditions
 
-- PR #3 has completed review and required checks.
-- The exact reviewed branch commit is recorded.
+- PR #3 is merged; PR #4 remains a separate draft pending acceptance.
+- The exact reviewed repository commit is recorded.
 - A current backup/recovery point is available and its restore path is known.
 - Live migration history, table/column state, constraints, grants, and policies are re-checked.
-- The `delivered` status precondition is re-evaluated immediately before migration 134500.
+- The migration timestamp discrepancy documented in [Live Migration Reconciliation](LIVE-MIGRATION-RECONCILIATION.md) is resolved by comparing exact SQL and live object definitions.
 - No WhatsApp-owned schema or policies are included in the change set.
 - The owner explicitly approves the production rollout.
 
-## 2. Migration order
+## 2. Migration handling
 
-Apply one migration at a time, stopping on any unexpected result:
+The live migration history read on 2026-12-19 already contains the three forward migration names under version timestamps different from the repository filenames:
 
-1. `20261218134000_trx_order_rate_limits.sql`
-   - Verify the table exists and has RLS enabled.
-   - Verify no anon/authenticated table privileges or RPC execute grants.
-   - Verify service_role can execute the RPC.
-   - Verify the function is SECURITY INVOKER with an empty search_path.
-2. `20261218134500_commerce_contract_and_catalog_pagination.sql`
-   - Re-check there are no `delivered` orders immediately before applying.
-   - Verify the approved status constraint.
-   - Verify `trx_list_products` signature and service_role-only execute grants.
-   - Verify pagination, filters, sorting, and grouped variant response.
-3. `20261218135000_trx_products_least_privilege.sql`
-   - Verify anon/authenticated have no direct table privileges.
-   - Verify service_role retains required access.
-   - Confirm no product rows changed.
+| Repository file | Live version | Name |
+|---|---|---|
+| 20261218134000 | 20261218151618 | trx_order_rate_limits |
+| 20261218134500 | 20261218151637 | commerce_contract_and_catalog_pagination |
+| 20261218135000 | 20261218151642 | trx_products_least_privilege |
 
-Do not use a full-project reset or replay WhatsApp migrations. The repository contains only the commerce migration slice.
+**Do not apply these migrations again solely because the version timestamps differ.** First verify exact SQL equivalence and all expected objects/constraints/privileges. If any discrepancy exists, prepare a separately reviewed forward-only reconciliation migration; do not rewrite migration history or run a full-project reset.
 
-## 3. Edge Function deployment order
+The live project is shared with WhatsApp backend services. Never replay the complete repository migration directory against the shared project.
 
-After all three migrations pass verification:
+## 3. Live object verification recorded on 2026-12-19
 
-1. Deploy `trx-products` from the exact reviewed commit.
-2. Verify health, product detail lookup, catalog filtering, and first/final pagination pages.
-3. Deploy `trx-orders` from the same reviewed commit.
-4. Verify rate limit allow/deny/fail-closed behavior, guest order lookup, and idempotency using an approved non-customer test strategy.
-5. Keep `VITE_TRX_ORDERS_ATOMIC_ENABLED=false` until the owner approves enabling the feature.
+Read-only checks confirmed:
 
-The functions are public guest endpoints (`verify_jwt=false`) by design. Their validation and rate limiting must be verified; disabling JWT is not itself treated as an authorization control.
+- `trx_products`, `trx_orders`, and `trx_order_rate_limits` exist and have RLS enabled.
+- The three tables have no listed public RLS policies.
+- `anon` and `authenticated` have no direct SELECT privilege on those tables; `anon` also has no INSERT, UPDATE, DELETE, or TRUNCATE privileges checked.
+- `service_role` retains SELECT access.
+- `trx_create_order`, `trx_consume_order_rate_limit`, and `trx_list_products` exist as SECURITY INVOKER functions with empty search_path and service_role execute access; anon/authenticated execute access is false.
+- The current live product table contains 199 rows; the current live order and rate-limit tables contained zero rows at the read-only snapshot.
 
-## 4. Stop and recovery rules
+These are point-in-time observations, not a guarantee that state remains unchanged.
+
+## 4. Edge Function reconciliation
+
+The live project reported active functions:
+
+- `trx-products`: version 7, `verify_jwt=false`.
+- `trx-orders`: version 6, `verify_jwt=false`.
+
+Read-only source comparison on 2026-12-19 found the deployed `trx-products/index.ts` source identical to the repository `main` source and the deployed `trx-orders/index.ts` and `rateLimit.ts` identical to the repository `main` sources.
+
+This is a source-content comparison, not a deployment action. The public guest endpoints still require validation, rate limiting, and guest-session scoping. Verify deployed settings and behavior again before any rollout.
+
+## 5. Stop and recovery rules
 
 Stop immediately if:
 
-- A migration version is already applied with unexpected contents.
-- A precondition fails or a schema object differs from the reviewed baseline.
-- Any migration times out or partially applies.
+- A migration name/version or SQL body differs from the reviewed baseline.
+- A required schema object, constraint, grant, policy, or function signature is missing.
+- A production precondition fails.
 - An RPC permission check fails.
-- An Edge Function returns an unexpected 4xx/5xx or its response contract differs.
+- An Edge Function response contract differs from the reviewed code.
 - Any production order or product data is unexpectedly modified.
 
-Use the database provider's verified recovery process for migration failures. Do not run destructive down-migrations automatically. The rate-limit table may contain operational security counters; preserve it unless a separately reviewed cleanup procedure is approved.
+Use the provider's verified recovery process. Do not run destructive down-migrations automatically.
 
-## 5. Explicit exclusions
+## 6. Explicit exclusions
 
-This proposal does not authorize:
-
-- Applying SQL to live Supabase.
-- Deploying or updating any Edge Function.
-- Changing secrets or environment variables.
-- Enabling the checkout feature flag.
-- Creating real customer orders or changing product data.
-- Merging PR #3.
-
-A separate explicit production rollout approval is required after final review.
+This proposal does not authorize applying SQL to live Supabase, deploying or updating Edge Functions, changing secrets or environment variables, enabling checkout, creating real customer orders, changing product data, or merging the current GAP closure branch. Separate explicit production rollout approval is required.
