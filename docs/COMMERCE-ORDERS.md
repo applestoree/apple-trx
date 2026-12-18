@@ -31,6 +31,19 @@ The browser must never submit authoritative prices.
 
 ## Idempotency contract
 
+## Order status lifecycle
+
+The approved `trx_orders.status` values are:
+
+- `pending`
+- `confirmed`
+- `processing`
+- `shipped`
+- `completed`
+- `cancelled`
+
+The legacy `delivered` value is not part of the order status contract. The separate `shipping_status` field remains governed by its own constraint.
+
 - `idempotency_key` is required and unique on `trx_orders`.
 - Same key + same guest session: return the existing order.
 - Same key + different guest session: return `IDEMPOTENCY_KEY_CONFLICT`.

@@ -237,6 +237,13 @@ begin
   if (select prosecdef from pg_proc where oid=v_function_oid) then
     raise exception 'Rate-limit RPC must remain SECURITY INVOKER.';
   end if;
+  if has_function_privilege('anon','public.trx_list_products(text,text,text,text,text,numeric,numeric,text,integer,integer)','EXECUTE')
+     or has_function_privilege('authenticated','public.trx_list_products(text,text,text,text,text,numeric,numeric,text,integer,integer)','EXECUTE') then
+    raise exception 'anon/authenticated must not execute the catalog RPC.';
+  end if;
+  if not has_function_privilege('service_role','public.trx_list_products(text,text,text,text,text,numeric,numeric,text,integer,integer)','EXECUTE') then
+    raise exception 'service_role must execute the catalog RPC.';
+  end if;
 end
 $rate_privilege_test$;
 
