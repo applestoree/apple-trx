@@ -1,1 +1,5 @@
 node_modules\ndist\n*.local\n.env\n.env.*\n!.env.example\n.DS_Store
+
+# Private Supabase exports (never commit backup data)
+private-backups/
+backups/
