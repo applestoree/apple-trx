@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useAppState } from "../../app/state";
+import { BottomAction } from "../../app/BottomAction";
 
 export function AddressPage() {
   const { profile, updateProfile } = useAppState();
@@ -40,7 +40,6 @@ export function AddressPage() {
   }
 
   return <div className="stack">
-    <Link className="back" to="/profile">← Profile</Link>
     <div className="page-title"><small>YOUR DETAILS</small><h1>Address book</h1><p>Saved locally on this device.</p></div>
     {profile.addresses.length === 0
       ? <div className="state"><p>No saved addresses yet.</p><small>Add an address to speed up future checkout.</small></div>
@@ -63,8 +62,8 @@ export function AddressPage() {
       <label>City<input value={city} onChange={(event) => setCity(event.target.value)} required /></label>
       <label>Postcode<input value={postcode} onChange={(event) => setPostcode(event.target.value)} inputMode="numeric" required /></label>
       {message && <p role="status">{message}</p>}
-      <button className="btn primary wide" onClick={add}>Save address</button>
     </section>
+    <BottomAction><button className="btn primary wide" onClick={add}>Save address</button></BottomAction>
   </div>;
 }
 
@@ -89,15 +88,14 @@ export function EditProfilePage() {
   }
 
   return <div className="stack">
-    <Link className="back" to="/profile">← Cancel</Link>
     <div className="page-title"><small>YOUR ACCOUNT</small><h1>Edit profile</h1></div>
     <section className="form-card">
       <label>Full name<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required /></label>
       <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" /></label>
       <label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" required /></label>
       {message && <p role="status">{message}</p>}
-      <button className="btn primary wide" onClick={save}>Save changes</button>
     </section>
+    <BottomAction><button className="btn primary wide" onClick={save}>Save changes</button></BottomAction>
   </div>;
 }
 
@@ -115,7 +113,6 @@ export function NotificationPage() {
 export function VoucherPage() {
   const [code, setCode] = useState("");
   return <div className="stack">
-    <Link className="back" to="/cart">← Back to bag</Link>
     <div className="page-title"><small>OFFERS</small><h1>Vouchers</h1><p>Apply a store voucher at checkout.</p></div>
     <section className="form-card">
       <label>Voucher code<input value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="Enter code" autoCapitalize="characters" /></label>

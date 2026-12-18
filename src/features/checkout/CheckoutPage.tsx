@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAppState } from "../../app/state";
+import { BottomAction } from "../../app/BottomAction";
 import { createOrder } from "./api/ordersApi";
 
 const ORDER_SUBMISSION_ENABLED = import.meta.env.VITE_TRX_ORDERS_ATOMIC_ENABLED === "true";
@@ -68,9 +69,11 @@ export default function CheckoutPage() {
   }
 
   return <div className="stack">
-    <Link className="back" to="/cart">← Back to bag</Link>
     <div className="page-title"><small>GUEST CHECKOUT</small><h1>Checkout</h1></div>
-    {!cart.items.length ? <div className="notice">Your bag is empty. <Link to="/shop">Explore products</Link></div> : <>
+    {!cart.items.length ? <>
+      <div className="notice">Your bag is empty. <Link to="/shop">Explore products</Link></div>
+      <BottomAction><button className="btn primary wide" onClick={() => navigate("/shop")}>Explore products</button></BottomAction>
+    </> : <>
       <section className="form-card">
         <h2>Contact details</h2>
         <label>Full name<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required /></label>
@@ -97,9 +100,11 @@ export default function CheckoutPage() {
         <p>Atomic inventory reservation is implemented in this branch. Checkout remains disabled until the migration, approved stock data, and Edge Functions are deployed and verified.</p>
       </div></div>
       {message && <p role="status" className="muted-note">{message}</p>}
-      <button className="btn primary wide" disabled={busy || !ORDER_SUBMISSION_ENABLED} onClick={submit}>
-        {busy ? "Submitting…" : "Place order"}
-      </button>
+      <BottomAction>
+        <button className="btn primary wide" disabled={busy || !ORDER_SUBMISSION_ENABLED} onClick={submit}>
+          {busy ? "Submitting…" : "Place order"}
+        </button>
+      </BottomAction>
     </>}
   </div>;
 }

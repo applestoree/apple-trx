@@ -15,7 +15,7 @@ export type GuestProfile = {
 type State = {
   cart: LocalCart; wishlist: string[]; recentlyViewed: string[]; profile: GuestProfile;
   guestSession: ReturnType<typeof createGuestSession>;
-  addToCart: (variant: ProductVariant, groupId: string, title: string) => void;
+  addToCart: (variant: ProductVariant, groupId: string, title: string, quantity?: number) => void;
   updateQuantity: (id: string, quantity: number) => void; removeFromCart: (id: string) => void;
   clearCart: () => void; toggleWishlist: (id: string) => void; addRecentlyViewed: (id: string) => void;
   updateProfile: (profile: GuestProfile) => void; clearGuestData: () => void;
@@ -40,17 +40,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [guestSession, setGuestSession] = usePersisted(STORAGE_KEYS.guestSession, createGuestSession());
   const value = useMemo<State>(() => ({
     cart, wishlist, recentlyViewed, profile, guestSession,
-    addToCart: (variant, groupId, title) => setCart((old) => {
+    addToCart: (variant, groupId, title, quantity = 1) => setCart((old) => {
       const available = variant.quantity_to_sell_on_facebook;
       if (available === null || available < 1) return old;
+      const step = Math.max(1, Math.floor(quantity));
       const found = old.items.find((item) => item.variant_id === variant.id);
       const items = found
         ? old.items.map((item) => item.variant_id === variant.id
-          ? { ...item, available_quantity: available, quantity: Math.min(available, item.quantity + 1) }
+          ? { ...item, available_quantity: available, quantity: Math.min(available, item.quantity + step) }
           : item)
         : [...old.items, {
           item_group_id: groupId, variant_id: variant.id, title, color: variant.color,
-          size: variant.size, image_link: variant.image_link, quantity: 1,
+          size: variant.size, image_link: variant.image_link, quantity: Math.min(available, step),
           available_quantity: available,
           price_snapshot: variant.sale_price ?? variant.price ?? 0, added_at: new Date().toISOString(),
         }];

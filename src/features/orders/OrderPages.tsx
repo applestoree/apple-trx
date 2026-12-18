@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAppState } from "../../app/state";
+import { BottomAction } from "../../app/BottomAction";
 import { getOrder, listOrders, type Order } from "../checkout/api/ordersApi";
 
 const money = (value: number) => new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(value);
@@ -26,7 +27,6 @@ export function OrderListPage() {
   useEffect(() => { void load(); }, [load]);
 
   return <div className="stack">
-    <Link className="back" to="/profile">← Profile</Link>
     <div className="page-title"><small>YOUR PURCHASES</small><h1>My orders</h1><p>Orders placed from this device.</p></div>
     {loading ? <div className="state" role="status">Loading your orders…</div> :
       error ? <div className="state" role="alert"><p>{error}</p><button className="btn secondary" onClick={() => void load()}>Try again</button></div> :
@@ -42,6 +42,7 @@ export function OrderListPage() {
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const { guestSession } = useAppState();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,17 +56,26 @@ export function OrderDetailPage() {
   }, [guestSession.session_id, id]);
   useEffect(() => { void load(); }, [load]);
 
-  if (loading) return <div className="state" role="status">Loading order details…</div>;
-  if (error || !order) return <div className="stack"><div className="page-title"><small>ORDER DETAILS</small><h1>Order information</h1></div><div className="state" role="alert"><p>{error || "Order not found."}</p><button className="btn secondary" onClick={() => void load()}>Try again</button></div><Link to="/orders">Back to my orders</Link></div>;
+  if (loading) return <>
+    <div className="state" role="status">Loading order details…</div>
+    <BottomAction><button className="btn secondary wide" onClick={() => navigate("/help")}>Contact support</button></BottomAction>
+  </>;
+  if (error || !order) return <div className="stack">
+    <div className="page-title"><small>ORDER DETAILS</small><h1>Order information</h1></div>
+    <div className="state" role="alert"><p>{error || "Order not found."}</p><button className="btn secondary" onClick={() => void load()}>Try again</button></div>
+    <BottomAction><button className="btn secondary wide" onClick={() => navigate("/help")}>Contact support</button></BottomAction>
+  </div>;
 
   return <div className="stack">
-    <Link className="back" to="/orders">← My orders</Link>
     <div className="page-title"><small>ORDER DETAILS</small><h1>{order.order_number}</h1><p>Placed {date(order.created_at)}</p></div>
     <section className="form-card"><div className="order-card-head"><h2>Order status</h2><span className="status-pill">{titleCase(order.status)}</span></div><p>Payment: {titleCase(order.payment_status)}</p><p>Fulfilment: {titleCase(order.shipping_status)}</p></section>
     <section className="form-card"><h2>Items</h2>{order.items.map((item) => <div className="order-item" key={item.variant_id}><div><b>{item.title}</b><small>{[item.color, item.size].filter(Boolean).join(" · ")} · Qty {item.quantity}</small></div><strong>{money(Number(item.line_total_myr))}</strong></div>)}</section>
     <section className="form-card"><h2>Customer and fulfilment</h2><p>{order.customer_name}</p><p>{order.customer_phone}</p><p>{order.customer_email || "No email provided"}</p><p>{order.shipping_address?.address}, {order.shipping_address?.city} {order.shipping_address?.postcode}, {order.shipping_address?.country}</p></section>
     <section className="summary"><div><span>Subtotal</span><b>{money(Number(order.subtotal_myr ?? order.total_myr))}</b></div><div><span>Discount</span><b>{money(Number(order.discount_myr ?? 0))}</b></div><div><span>Shipping</span><b>{money(Number(order.shipping_fee_myr ?? 0))}</b></div><div><strong>Total</strong><strong>{money(Number(order.total_myr))}</strong></div></section>
-    <Link className="btn secondary wide" to={"/orders/" + encodeURIComponent(order.order_number) + "/track"}>Track order status</Link>
+    <BottomAction>
+      <button className="btn secondary" onClick={() => navigate("/help")}>Contact support</button>
+      <button className="btn primary" onClick={() => navigate("/orders/" + encodeURIComponent(order.order_number) + "/track")}>Track order</button>
+    </BottomAction>
   </div>;
 }
 
@@ -87,7 +97,6 @@ export function OrderTrackingPage() {
   const steps = ["pending", "confirmed", "processing", "shipped", "completed"];
   const activeIndex = steps.indexOf(order?.status ?? "pending");
   return <div className="stack">
-    <Link className="back" to={"/orders/" + encodeURIComponent(id)}>← Order details</Link>
     <div className="page-title"><small>ORDER TRACKING</small><h1>Track order</h1><p>{id}</p></div>
     {loading ? <div className="state" role="status">Loading tracking status…</div> :
       error || !order ? <div className="state" role="alert"><p>{error || "Order not found."}</p><button className="btn secondary" onClick={() => void load()}>Try again</button></div> :

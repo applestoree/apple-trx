@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAppState } from "../../app/state";
+import { SquareImg } from "../../components/SquareImg";
 const money = (value: number) => new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(value);
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart } = useAppState();
@@ -11,7 +12,7 @@ export default function CartPage() {
       ? <div className="state"><p>Your bag is waiting for something special.</p><Link className="btn primary" to="/shop">Continue shopping</Link></div>
       : <>
         {cart.items.map((item) => <article className="cart-line" key={item.variant_id}>
-          <div className="cart-thumb">{item.image_link ? <img src={item.image_link} alt=""/> : "TRX"}</div>
+          <SquareImg className="cart-thumb" src={item.image_link} alt="" />
           <div className="cart-desc">
             <b>{item.title}</b>
             <small>{[item.color, item.size].filter(Boolean).join(" · ")}</small>
