@@ -30,7 +30,7 @@ jobs:
       - name: Check Supabase Edge Functions
         run: deno check --node-modules-dir=auto supabase/functions/trx-products/index.ts supabase/functions/trx-orders/index.ts
 
-  inventory-regression:
+  commerce-regression:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -50,20 +50,34 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Create isolated test schema
+      - name: Prepare isolated commerce database
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/tests/setup_inventory_test.sql
-      - name: Apply inventory migration
+        run: psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/tests/setup_commerce_test.sql
+      - name: Replay commerce migration chain
         env:
           PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261218000100_atomic_inventory_reservation.sql
-      - name: Run inventory regression tests
+        run: |
+          set -euo pipefail
+          for migration in \
+            supabase/migrations/20261218101138_create_trx_orders.sql \
+            supabase/migrations/20261218120257_trx_commerce_complete_v1.sql \
+            supabase/migrations/20261218123218_drop_trx_inventory.sql \
+            supabase/migrations/20261218123352_drop_trx_order_events.sql \
+            supabase/migrations/20261218131745_trx_orders_single_table_idempotency.sql \
+            supabase/migrations/20261218131800_cleanup_trx_commerce_legacy.sql \
+            supabase/migrations/20261218131900_trx_order_rate_limits.sql
+          do
+            psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Run commerce and idempotency regression tests
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/tests/trx_orders_idempotency_test.sql
+      - name: Run concurrent idempotency test
         env:
           PGPASSWORD: postgres
           PGHOST: localhost
           PGUSER: postgres
           PGDATABASE: trx_test
-        run: |
-          psql -h localhost -U postgres -d trx_test -v ON_ERROR_STOP=1 -f supabase/tests/trx_inventory_reservation_test.sql
-          bash supabase/tests/concurrent_inventory_reservation.sh
+        run: bash supabase/tests/concurrent_order_idempotency.sh
