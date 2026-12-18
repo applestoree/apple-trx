@@ -272,3 +272,69 @@ Provide the following artifacts in this conversation so the drill can run in a g
 Once these inputs are present, the next run must first verify checksums and dump compatibility, then provision only an isolated local PostgreSQL target, restore schema and data, run structural/data checks, and restore Storage into an isolated destination. Production must not be used as either source for restore writes or target.
 
 **Updated disposition:** INT-03 remains BLOCKED; isolated restore drill remains NOT RUN. Overall result remains **NOT READY FOR FINAL ACCEPTANCE**. This addendum records a failed preflight, not a restore success. No merge, deployment, production database write, production order creation, or production restore was performed.
+
+
+## 10. INT-02 production gateway smoke-test evidence — 2026-12-19
+
+### 10.1 Execution method
+
+A temporary, branch-scoped GitHub Actions workflow executed a single non-mutating HTTP method against the deployed \`trx-orders\` endpoint. The request used GET only and intentionally omitted \`x-guest-session-id\`, \`Authorization\`, and \`apikey\` headers. No POST request or order-creation payload was sent.
+
+The workflow was restricted to the reconciliation branch and the smoke-test workflow file path. It did not run against or modify the production repository's application code or Supabase configuration.
+
+### 10.2 HTTP response
+
+Two independent executions completed successfully:
+
+| Evidence | Result |
+|---|---|
+| GitHub Actions PR run | \`50369467383\` — completed, success |
+| GitHub Actions push run | \`50369488315\` — completed, success |
+| HTTP method | GET |
+| Guest-session header | Omitted |
+| Authorization / API key headers | Omitted |
+| HTTP status | **400** |
+| JSON error code | **INVALID_GUEST_SESSION** |
+| Response | \`success=false\`; no data; expected validation error |
+
+The first run's captured response was:
+
+\`\`\`json
+{"success":false,"data":null,"meta":{},"error":{"code":"INVALID_GUEST_SESSION","message":"A valid guest session is required to access orders."}}
+\`\`\`
+
+### 10.3 Supabase gateway/function log correlation
+
+Supabase logs were queried for the test execution window (2026-12-18 19:16:00–19:17:00 UTC). They returned two matching gateway records:
+
+| UTC timestamp | Method | HTTP | Function version | Deployment |
+|---|---|---:|---:|---|
+| 2026-12-18 19:16:21.263 | GET | 400 | **6** | \`trx-orders\` v6 |
+| 2026-12-18 19:16:26.625 | GET | 400 | **6** | \`trx-orders\` v6 |
+
+Both records use function ID \`53f4f2a4-9182-4730-879e-3a76ac1756cf\` and deployment ID ending in \`_6\`. The corresponding function logs show successful boot events for version 6 with matching request IDs.
+
+### 10.4 Non-mutation verification
+
+The live version-6 handler was compared byte-for-byte with repository \`main\` source immediately before the smoke test (9,921 characters in each; exact string equality). In the handler, GET validates the guest-session UUID and returns \`400 INVALID_GUEST_SESSION\` before \`getAdminClient()\` is called. The test omitted the guest-session header, so execution returned at this validation branch before any database client or query was created.
+
+No POST was sent, no order was created, and no production database write or configuration change was performed.
+
+### 10.5 Disposition
+
+**INT-02: CLOSED.** The live HTTP gateway response, deployed function version, matching logs, and source-level early-return path now provide the required evidence for the headerless GET behavior.
+
+The test harness was temporary and is not intended to become a permanent production smoke-test dependency. Its captured workflow and gateway evidence are retained in this reconciliation record.
+
+---
+
+## 11. Updated reconciliation disposition
+
+| Item | Updated disposition |
+|---|---|
+| INT-01 migration reconciliation | CLOSED |
+| INT-02 \`trx-orders\` v6 gateway smoke test | **CLOSED — live HTTP and matching version-6 logs verified** |
+| INT-03 backup evidence | BLOCKED — no downloadable managed backup inventory or verified manual dump artifact |
+| INT-03 isolated restore drill | BLOCKED — requires a verified database dump, Storage object export, and isolated restore runtime |
+
+**Overall remains NOT READY FOR FINAL ACCEPTANCE.** INT-03 remains the outstanding acceptance blocker. No merge, deployment, production database write, order creation, production restore, paid Supabase branch/project creation, or production configuration change was performed.
