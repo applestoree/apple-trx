@@ -185,7 +185,7 @@ for each row execute function public.trx_finalize_order_inventory();
 
 drop trigger if exists trx_orders_log_events on public.trx_orders;
 create trigger trx_orders_log_events
-after insert or update on public.trx_orders
+after insert or update of status, payment_status, shipping_status on public.trx_orders
 for each row execute function public.trx_log_order_event();
 
 create index if not exists trx_orders_guest_session_created_at_idx
