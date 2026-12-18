@@ -109,7 +109,6 @@ export default function ProductDetailPage() {
     { label: "Category", value: product.product_type },
     variant.color ? { label: "Color", value: variant.color } : null,
     variant.size ? { label: "Size / Capacity", value: variant.size } : null,
-    product.availability ? { label: "Availability", value: product.availability.replaceAll("_", " ") } : null,
     { label: "SKU", value: variant.id },
   ].filter((item): item is { label: string; value: string } => item !== null && Boolean(item.value));
 
@@ -212,7 +211,7 @@ export default function ProductDetailPage() {
       <div className="pdp-meta-strip">
         <span className="pdp-pill">{product.brand}</span>
         <span className="pdp-pill">{product.product_type}</span>
-        <span className="pdp-stock-pill pending">{product.availability?.replaceAll("_", " ") || "Contact store for availability"}</span>
+        <span className="pdp-stock-pill pending">Availability confirmed by store</span>
       </div>
     </section>
 
