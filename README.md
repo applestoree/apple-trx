@@ -15,7 +15,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, the
 npm run dev
 ```
 
-The browser configuration uses only the Supabase project URL and publishable key. Vite exposes `VITE_*` values to browser code: never place a service-role key, secret key, database password, or other private credential in these variables.
+The browser configuration uses only the Supabase project URL and publishable key. Vite exposes `VITE_*` values to browser code: never place a service-role key, secret key, database password, or other private credential in these variables. The client accepts the modern `sb_publishable_` format or a legacy JWT whose role is `anon`; it rejects secret/service-role keys, including legacy service-role JWTs.
 
 ## Validate
 
