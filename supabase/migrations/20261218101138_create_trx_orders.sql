@@ -39,6 +39,8 @@ create table if not exists public.trx_orders (
 );
 
 alter table public.trx_orders enable row level security;
+revoke all on table public.trx_orders from public, anon, authenticated;
+grant all on table public.trx_orders to service_role;
 
 create index if not exists trx_orders_created_at_idx
   on public.trx_orders (created_at desc);
