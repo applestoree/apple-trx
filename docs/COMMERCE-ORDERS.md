@@ -40,7 +40,9 @@ The browser must never submit authoritative prices.
 
 The order creation endpoint is public for guest checkout. Idempotency is not a rate limiter.
 
-The current implementation uses a database-backed fixed-window limiter:
+The PR implementation uses a database-backed fixed-window limiter. **This dependency is not yet present in the live Supabase project**: migration `20261218134000_trx_order_rate_limits.sql` is a forward migration that must be separately reviewed and applied before deploying the rate-limited `trx-orders` function.
+
+The PR implementation uses a database-backed fixed-window limiter:
 
 | Scope | Limit | Window |
 |---|---:|---:|
@@ -57,15 +59,16 @@ A request exceeding either limit returns HTTP 429 with a `Retry-After` header. A
 
 The commerce migration slice is replayed in this order:
 
-1. `20261218101138_create_trx_orders.sql`
-2. `20261218120257_trx_commerce_complete_v1.sql`
-3. `20261218123218_drop_trx_inventory.sql`
-4. `20261218123352_drop_trx_order_events.sql`
-5. `20261218131745_trx_orders_single_table_idempotency.sql`
-6. `20261218131800_cleanup_trx_commerce_legacy.sql`
-7. `20261218131900_trx_order_rate_limits.sql`
+1. `20261218101138_create_trx_orders.sql` — already applied in live.
+2. `20261218120257_trx_commerce_complete_v1.sql` — already applied in live.
+3. `20261218123218_drop_trx_inventory.sql` — already applied in live.
+4. `20261218123352_drop_trx_order_events.sql` — already applied in live.
+5. `20261218131745_trx_orders_single_table_idempotency.sql` — already applied in live.
+6. `20261218133636_remove_legacy_trx_inventory_and_order_events.sql` — already applied in live.
+7. `20261218133713_drop_trx_orders_inventory_committed_at.sql` — already applied in live.
+8. `20261218134000_trx_order_rate_limits.sql` — new forward migration; **not applied to live**.
 
-The cleanup migration removes legacy triggers/functions that refer to deleted tables, drops obsolete inventory marker columns, and retains the order status terminal-state guard under a neutral function name.
+The two cleanup migrations match the versions and names already recorded in the live Supabase migration history. They remove legacy triggers/functions and inventory marker columns while retaining the order status terminal-state guard under a neutral function name. The rate-limit migration is deliberately versioned after the current live migration head.
 
 The shared Supabase project also contains WhatsApp backend migrations maintained outside this repository. The commerce migration replay is intentionally scoped to the commerce schema; this repository alone is not a complete reset/rebuild source for the entire shared project.
 
