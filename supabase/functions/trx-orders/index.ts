@@ -155,7 +155,7 @@ async function createOrder(req: Request) {
     return json(failure("INVALID_ITEMS", "Each item requires a valid product group, variant, and quantity between 1 and 9,900."), 400);
   }
 
-  const clientIp = text(req.headers.get("cf-connecting-ip"), 64) ?? text(req.headers.get("x-real-ip"), 64);
+  const clientIp = text(req.headers.get("cf-connecting-ip"), 64);
   const serverSecret = getServerSecret();
   if (!clientIp || !serverSecret) {
     return json(failure("RATE_LIMIT_UNAVAILABLE", "Order protection is temporarily unavailable. Please try again later."), 503);
