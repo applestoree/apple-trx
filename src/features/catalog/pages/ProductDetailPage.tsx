@@ -361,7 +361,6 @@ export default function ProductDetailPage() {
       <button
         type="button"
         className="btn primary"
-        disabled={!canAdd}
         onClick={() => {
           clearCart();
           addToCart(variant, product.item_group_id, product.title, quantity);
