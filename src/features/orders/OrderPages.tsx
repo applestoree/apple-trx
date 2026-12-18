@@ -103,6 +103,6 @@ export function OrderTrackingPage() {
       order.status === "cancelled" ? <div className="notice"><b>This order was cancelled.</b><p>Please contact the store if you need assistance with this order.</p></div> :
       <section className="form-card"><h2>Order timeline</h2>{steps.map((step, index) => <div className={"timeline-step " + (index <= activeIndex ? "complete" : "")} key={step}><span className="timeline-dot"/><div><b>{titleCase(step)}</b><small>{index === activeIndex ? "Current order status" : index < activeIndex ? "Completed" : "Awaiting update"}</small></div></div>)}</section>
     }
-    <section className="form-card"><h2>Fulfilment updates</h2><p>Current status: {order ? titleCase(order.shipping_status) : "Unavailable"}</p><p>Live courier location and tracking number are not connected to this store yet. This page reflects the latest order status recorded by the store.</p></section>
+    <section className="form-card"><h2>Fulfilment updates</h2><p>Current status: {order ? titleCase(order.shipping_status) : "Unavailable"}</p><p>Pickup notifications are not connected to this store yet. This page reflects the latest order status recorded by the store.</p></section>
   </div>;
 }
