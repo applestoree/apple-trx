@@ -12,8 +12,8 @@ const categories = [
   { label: "iPhone", value: "iphone" },
   { label: "Mac", value: "mac" },
   { label: "iPad", value: "ipad" },
-  { label: "Watch", value: "watch" },
-  { label: "Audio", value: "audio" },
+  { label: "Watch", value: "applewatch" },
+  { label: "Audio", value: "music" },
 ];
 
 export default function HomePage() {
