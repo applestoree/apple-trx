@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "playwright/test";
 
 const guestSessionId = "11111111-1111-4111-8111-111111111111";
 const productGroupId = "checkout-e2e-group";
