@@ -25,6 +25,10 @@ export default function CartPage() {
           </div>
           <button className="remove" onClick={() => removeFromCart(item.variant_id)} aria-label="Remove item">Remove</button>
         </article>)}
+        <section className="form-card voucher-shortcut">
+          <div><b>Have a voucher?</b><p>Enter a store code to check eligibility.</p></div>
+          <Link className="btn secondary" to="/vouchers">View vouchers</Link>
+        </section>
         {unavailable && <div className="notice"><p>Some items no longer have confirmed stock. Remove them or revisit the product page before checkout.</p></div>}
         <div className="summary">
           <div><span>Subtotal estimate</span><b>{money(total)}</b></div>
