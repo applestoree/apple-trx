@@ -1,7 +1,7 @@
 name: TRX Apps CI
 on:
   push:
-    branches: [main, feat/trx-apps-v1.0]
+    branches: [main, feat/trx-apps-v1.0, fix/apple-trx-gap-closure-v1.0]
   pull_request:
     branches: [main]
 permissions:
