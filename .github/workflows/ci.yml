@@ -18,11 +18,15 @@ jobs:
         with:
           deno-version: v2.x
       - run: npm install
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name, v] of Object.entries(a.vulnerabilities || {})) console.log(name + ": " + v.severity + ", range=" + v.range + ", fix=" + JSON.stringify(v.fixAvailable));'
       - run: npm run typecheck
       - run: npm run build
       - run: npm run lint
       - name: Check Supabase Edge Functions
-        run: deno check supabase/functions/trx-products/index.ts supabase/functions/trx-orders/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/trx-products/index.ts supabase/functions/trx-orders/index.ts
 
   inventory-regression:
     runs-on: ubuntu-latest
