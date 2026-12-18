@@ -50,6 +50,7 @@ begin
      or jsonb_typeof(p_items) <> 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 100
+     or p_idempotency_key is null
      or p_idempotency_key !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
     raise exception using errcode = '22023', message = 'INVALID_ORDER_REQUEST';
   end if;
@@ -58,7 +59,7 @@ begin
   if v_guest_session_id is null or length(v_guest_session_id) > 128
      or nullif(trim(p_order->>'customer_name'), '') is null
      or nullif(trim(p_order->>'customer_phone'), '') is null
-     or jsonb_typeof(p_order->'shipping_address') <> 'object' then
+     or jsonb_typeof(p_order->'shipping_address') is distinct from 'object' then
     raise exception using errcode = '22023', message = 'INVALID_ORDER_DETAILS';
   end if;
 
@@ -269,3 +270,5 @@ create trigger trx_orders_release_inventory_on_cancel
 before update of status on public.trx_orders
 for each row
 execute function public.trx_release_order_inventory_on_cancel();
+
+revoke all on function public.trx_release_order_inventory_on_cancel() from public, anon, authenticated;
