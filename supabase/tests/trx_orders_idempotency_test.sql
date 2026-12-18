@@ -140,9 +140,8 @@ begin
   ) then raise exception 'Legacy order event trigger remains installed.'; end if;
 end
 $test$;
-rollback;
 
--- Rate-limit tests run inside the existing rollback-only transaction.
+-- Rate-limit tests run inside the same rollback-only transaction.
 do $rate_test$
 declare
   v_result jsonb;
@@ -183,3 +182,4 @@ begin
   end if;
 end
 $rate_test$;
+rollback;
