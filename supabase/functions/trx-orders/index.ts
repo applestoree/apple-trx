@@ -44,8 +44,6 @@ function isUuid(value: string | null): value is string {
 }
 
 function mapOrderError(message: string) {
-  if (message.includes("INVENTORY_NOT_CONFIGURED")) return { status: 409, code: "INVENTORY_NOT_CONFIGURED", message: "Stock has not been configured for one or more selected products. Please contact the store." };
-  if (message.includes("INSUFFICIENT_STOCK")) return { status: 409, code: "INSUFFICIENT_STOCK", message: "One or more selected variants no longer have enough stock. Refresh the bag and try again." };
   if (message.includes("PRODUCT_NOT_FOUND")) return { status: 404, code: "PRODUCT_NOT_FOUND", message: "A selected product variant is no longer available." };
   if (message.includes("IDEMPOTENCY_KEY_CONFLICT")) return { status: 409, code: "IDEMPOTENCY_KEY_CONFLICT", message: "This checkout request key has already been used by another guest session." };
   if (message.includes("INVALID_PRODUCT_PRICE")) return { status: 400, code: "INVALID_PRODUCT_PRICE", message: "A selected product has an invalid price. Please contact the store." };
@@ -66,7 +64,7 @@ async function getOrders(req: Request) {
   if (orderNumber) {
     const { data, error } = await db
       .from("trx_orders")
-      .select("id,order_number,guest_session_id,customer_name,customer_email,customer_phone,shipping_address,items,subtotal_myr,discount_myr,shipping_fee_myr,total_myr,currency,status,payment_status,shipping_status,notes,created_at,updated_at")
+      .select("id,order_number,guest_session_id,customer_name,customer_email,customer_phone,shipping_address,items,subtotal_myr,discount_myr,shipping_fee_myr,total_myr,currency,status,payment_status,shipping_status,payment_method,shipping_method,pickup_location,notes,created_at,updated_at")
       .eq("guest_session_id", guestSessionId)
       .eq("order_number", orderNumber)
       .maybeSingle();
@@ -81,7 +79,7 @@ async function getOrders(req: Request) {
 
   const { data, error } = await db
     .from("trx_orders")
-    .select("id,order_number,items,total_myr,currency,status,payment_status,shipping_status,created_at")
+    .select("id,order_number,items,total_myr,currency,status,payment_status,shipping_status,payment_method,shipping_method,pickup_location,created_at")
     .eq("guest_session_id", guestSessionId)
     .order("created_at", { ascending: false })
     .limit(20);
@@ -101,7 +99,20 @@ async function createOrder(req: Request) {
   const customerPhone = text(body.customer_phone, 40);
   const customerEmail = body.customer_email == null || body.customer_email === "" ? null : text(body.customer_email, 254);
   const shippingAddress = body.shipping_address;
+  const paymentMethod = body.payment_method == null || body.payment_method === ""
+    ? "cash"
+    : text(body.payment_method, 32);
+  const shippingMethod = body.shipping_method == null || body.shipping_method === ""
+    ? "pickup"
+    : text(body.shipping_method, 32);
   const requestedItems = body.items;
+
+  if (!paymentMethod || !["cash", "bank_transfer", "duitnow_qr"].includes(paymentMethod)) {
+    return json(failure("INVALID_PAYMENT_METHOD", "Payment method must be cash, bank_transfer, or duitnow_qr."), 400);
+  }
+  if (shippingMethod !== "pickup") {
+    return json(failure("INVALID_SHIPPING_METHOD", "Only pickup shipping is currently supported."), 400);
+  }
 
   if (!isUuid(guestSessionId) || !isUuid(idempotencyKey) || !customerName || !customerPhone ||
       (body.customer_email != null && body.customer_email !== "" && !customerEmail) ||
@@ -117,8 +128,8 @@ async function createOrder(req: Request) {
   }));
 
   if (requested.some((item) => !item.item_group_id || !item.variant_id ||
-      !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99)) {
-    return json(failure("INVALID_ITEMS", "Each item requires a valid product group, variant, and quantity between 1 and 99."), 400);
+      !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 9900)) {
+    return json(failure("INVALID_ITEMS", "Each item requires a valid product group, variant, and quantity between 1 and 9,900."), 400);
   }
 
   const db = getAdminClient();
@@ -129,6 +140,8 @@ async function createOrder(req: Request) {
       customer_email: customerEmail,
       customer_phone: customerPhone,
       shipping_address: shippingAddress,
+      payment_method: paymentMethod,
+      shipping_method: shippingMethod,
     },
     p_items: requested,
     p_idempotency_key: idempotencyKey,
