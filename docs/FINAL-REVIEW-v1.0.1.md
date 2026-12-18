@@ -86,7 +86,7 @@ The implementation commit was compared against `main`:
 
 - Branch is ahead of `main`.
 - Branch is not behind `main`.
-- The changes are limited to the approved FR-01 through FR-03 scope.
+- The incremental v1.0.1 changes are limited to approved FR-01 through FR-03. The aggregate branch also contains the previously approved GAP Closure Plan v1.0 deliverables.
 - No production or live database files were changed.
 - No merge was performed.
 
