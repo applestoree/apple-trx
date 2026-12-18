@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { useProduct } from "../hooks/useCatalog";
+import { useProduct, useCatalog } from "../hooks/useCatalog";
 import { StateView } from "../../../components/StateView";
+import { ProductGrid } from "../../../components/ProductGrid";
 import { useAppState } from "../../../app/state";
 import type { ProductVariant } from "../types";
 const money = (value: number) => new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR" }).format(value);
@@ -10,6 +11,7 @@ export default function ProductDetailPage() {
   const { item_group_id = "" } = useParams();
   const navigate = useNavigate();
   const query = useProduct(item_group_id);
+  const related = useCatalog({ category: query.product?.product_type, page: 1, limit: 5, sort: "newest" });
   const { addToCart, addRecentlyViewed, toggleWishlist, wishlist } = useAppState();
   const [selected, setSelected] = useState<ProductVariant | null>(null);
   const product = query.product;
@@ -25,6 +27,7 @@ export default function ProductDetailPage() {
   const variant = selected ?? product.variants[0];
   const stock = variant.quantity_to_sell_on_facebook;
   const canAdd = stock !== null && stock > 0;
+  const relatedProducts = related.products.filter((item) => item.item_group_id !== product.item_group_id).slice(0, 4);
 
   return <div className="stack">
     <Link className="back" to="/shop">← Back to shop</Link>
@@ -43,6 +46,14 @@ export default function ProductDetailPage() {
         <b>{money(item.sale_price ?? item.price ?? 0)}</b>
         <small>{item.quantity_to_sell_on_facebook == null ? "Stock pending" : item.quantity_to_sell_on_facebook + " available"}</small>
       </button>)}
+    </section>}
+    <section className="form-card">
+      <h2>Product reviews</h2>
+      <p>Verified customer reviews are not available for this product yet.</p>
+    </section>
+    {relatedProducts.length > 0 && <section>
+      <div className="section-title"><div><small>YOU MAY ALSO LIKE</small><h2>Related products</h2></div><Link to="/shop">View all</Link></div>
+      <ProductGrid products={relatedProducts}/>
     </section>}
     <button className="btn secondary" onClick={() => toggleWishlist(product.item_group_id)}>
       {wishlist.includes(product.item_group_id) ? "Remove from wishlist" : "Save to wishlist"}
