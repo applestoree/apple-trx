@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { useCatalog } from "../hooks/useCatalog";
@@ -43,7 +43,7 @@ export default function HomePage() {
     return () => { active = false; };
   }, [recentlyViewed]);
 
-  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = search.trim();
     navigate(query ? "/shop?search=" + encodeURIComponent(query) : "/shop");
