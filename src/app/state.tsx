@@ -5,7 +5,7 @@ import type { ProductVariant } from "../features/catalog/types";
 export type CartItem = {
   item_group_id: string; variant_id: string; title: string; color: string | null;
   size: string | null; image_link: string | null; quantity: number;
-  price_snapshot: number; added_at: string;
+  available_quantity: number; price_snapshot: number; added_at: string;
 };
 export type LocalCart = { version: 1; items: CartItem[]; updated_at: string };
 export type GuestProfile = {
@@ -41,19 +41,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const value = useMemo<State>(() => ({
     cart, wishlist, recentlyViewed, profile, guestSession,
     addToCart: (variant, groupId, title) => setCart((old) => {
+      const available = variant.quantity_to_sell_on_facebook;
+      if (available === null || available < 1) return old;
       const found = old.items.find((item) => item.variant_id === variant.id);
       const items = found
-        ? old.items.map((item) => item.variant_id === variant.id ? { ...item, quantity: Math.min(99, item.quantity + 1) } : item)
+        ? old.items.map((item) => item.variant_id === variant.id
+          ? { ...item, available_quantity: available, quantity: Math.min(available, item.quantity + 1) }
+          : item)
         : [...old.items, {
           item_group_id: groupId, variant_id: variant.id, title, color: variant.color,
           size: variant.size, image_link: variant.image_link, quantity: 1,
+          available_quantity: available,
           price_snapshot: variant.sale_price ?? variant.price ?? 0, added_at: new Date().toISOString(),
         }];
       return { version: 1, items, updated_at: new Date().toISOString() };
     }),
     updateQuantity: (id, quantity) => setCart((old) => ({
       ...old, items: old.items.map((item) => item.variant_id === id
-        ? { ...item, quantity: Math.max(1, Math.min(99, quantity)) } : item),
+        ? { ...item, quantity: item.available_quantity > 0 ? Math.max(1, Math.min(item.available_quantity, quantity)) : 1 }
+        : item),
       updated_at: new Date().toISOString(),
     })),
     removeFromCart: (id) => setCart((old) => ({
