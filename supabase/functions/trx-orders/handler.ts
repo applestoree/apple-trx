@@ -21,7 +21,10 @@ const success = (data: unknown, meta: Record<string, unknown> = {}) =>
 const failure = (code: string, message: string) =>
   ({ success: false, data: null, meta: {}, error: { code, message } });
 
-type AdminClient = ReturnType<typeof createClient>;
+type AdminClient = {
+  rpc: (functionName: string, args?: Record<string, unknown>) => Promise<{ data: any; error: any }>;
+  from: (table: string) => any;
+};
 type HandlerDependencies = {
   getAdminClient?: () => AdminClient;
   getServerSecret?: () => string;
@@ -37,7 +40,7 @@ function getAdminClient(): AdminClient {
     // Keep the dedicated service-role environment variable fallback.
   }
   if (!url || !key) throw new Error("Server database credentials are not configured.");
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) as unknown as AdminClient;
 }
 
 function text(value: unknown, max: number) {
