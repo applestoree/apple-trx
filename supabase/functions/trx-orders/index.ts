@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-client-info",
+  "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-client-info, x-guest-session-id",
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin",
 };
@@ -11,7 +11,7 @@ const corsHeaders = {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" },
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
   });
 
 const success = (data: unknown, meta: Record<string, unknown> = {}) =>
@@ -55,7 +55,7 @@ function mapOrderError(message: string) {
 
 async function getOrders(req: Request) {
   const url = new URL(req.url);
-  const guestSessionId = text(url.searchParams.get("guest_session_id"), 128);
+  const guestSessionId = text(req.headers.get("x-guest-session-id"), 128);
   const orderNumber = text(url.searchParams.get("order_number"), 64);
 
   if (!isUuid(guestSessionId)) {
