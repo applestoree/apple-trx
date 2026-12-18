@@ -64,7 +64,8 @@ The commerce migration slice is replayed in this order:
 5. `20261218131745_trx_orders_single_table_idempotency.sql` — already applied in live.
 6. `20261218133636_remove_legacy_trx_inventory_and_order_events.sql` — already applied in live.
 7. `20261218133713_drop_trx_orders_inventory_committed_at.sql` — already applied in live.
-8. `20261218134000_trx_order_rate_limits.sql` — new forward migration; **not applied to live**.\n9. `20261218134500_commerce_contract_and_catalog_pagination.sql` — new forward migration; **not applied to live**.
+8. `20261218134000_trx_order_rate_limits.sql` — new forward migration; **not applied to live**.
+9. `20261218134500_commerce_contract_and_catalog_pagination.sql` — new forward migration; **not applied to live**.
 
 The two cleanup migrations match the versions and names already recorded in the live Supabase migration history. They remove legacy triggers/functions and inventory marker columns while retaining the order status terminal-state guard under a neutral function name. The rate-limit migration is deliberately versioned after the current live migration head. The next forward migration removes the unsupported `delivered` order status and adds the service-role-only `trx_list_products` RPC so catalog filtering, grouping, sorting, counts, and pagination execute in PostgreSQL rather than loading the entire table into the Edge Function.
 
@@ -85,7 +86,14 @@ The CI commerce job creates an isolated PostgreSQL database, replays the commerc
 - Session rate limit rejects the sixth request within one window.
 - Concurrent same-key requests produce exactly one order.
 
-- Rate-limit table RLS, anon/authenticated denial, service-role access, and SECURITY INVOKER are asserted.\n- Edge Function fail-closed behavior returns 503 for missing/error/malformed rate-limit dependencies; explicit denials return 429.\n- The unsupported `delivered` order status is rejected.\n- Legacy inventory and order-event triggers/functions are asserted absent.\n- Catalog pagination is tested with more than 1,000 product groups, including the final page.\n- Concurrent same-key requests produce exactly one order.\n\nThe tests run in an isolated PostgreSQL service and roll back fixtures where applicable. They do not create orders in the live store database.
+- Rate-limit table RLS, anon/authenticated denial, service-role access, and SECURITY INVOKER are asserted.
+- Edge Function fail-closed behavior returns 503 for missing/error/malformed rate-limit dependencies; explicit denials return 429.
+- The unsupported `delivered` order status is rejected.
+- Legacy inventory and order-event triggers/functions are asserted absent.
+- Catalog pagination is tested with more than 1,000 product groups, including the final page.
+- Concurrent same-key requests produce exactly one order.
+
+The tests run in an isolated PostgreSQL service and roll back fixtures where applicable. They do not create orders in the live store database.
 
 ## Production rollout gate
 
