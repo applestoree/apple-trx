@@ -1,6 +1,9 @@
 import { supabase, supabasePublishedKey, supabaseUrl } from "../../../lib/supabase";
 import type { CartItem } from "../../../app/state";
 
+export type PaymentMethod = "cash" | "bank_transfer" | "duitnow_qr";
+export type ShippingMethod = "pickup";
+
 export type CreateOrderInput = {
   guest_session_id: string;
   idempotency_key: string;
@@ -8,6 +11,8 @@ export type CreateOrderInput = {
   customer_phone: string;
   customer_email: string | null;
   shipping_address: Record<string, string>;
+  payment_method: PaymentMethod;
+  shipping_method: ShippingMethod;
   items: Array<Pick<CartItem, "item_group_id" | "variant_id" | "quantity">>;
 };
 
@@ -42,6 +47,9 @@ export type Order = {
   status: string;
   payment_status: string;
   shipping_status: string;
+  payment_method: PaymentMethod;
+  shipping_method: ShippingMethod;
+  pickup_location: string;
   created_at: string;
   updated_at?: string;
 };
